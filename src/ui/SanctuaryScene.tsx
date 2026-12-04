@@ -6,6 +6,7 @@ import {
   bobOffset,
   createAgent,
   gaitBob,
+  gaitLegs,
   gaitSquash,
   mulberry32,
   SCENE_ZONES,
@@ -25,6 +26,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const wrappersRef = useRef<(HTMLDivElement | null)[]>([]);
   const spritesRef = useRef<(HTMLImageElement | null)[]>([]);
+  const legsRef = useRef<(HTMLImageElement | null)[]>([]);
   const agentsRef = useRef<Agent[]>([]);
   const sizeRef = useRef({ width: 0, height: 0 });
   const [hour] = useState(() => new Date().getHours());
@@ -77,7 +79,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         if (walker) {
           const squash = gaitSquash(agent);
           const widen = 1 + (1 - squash) * 0.5;
-          img.style.transform = `scale(${(agent.facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
+          const bodyTf = `scale(${(agent.facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
+          img.style.transform = bodyTf;
+          const legs = legsRef.current[i];
+          if (legs) {
+            const leg = gaitLegs(agent);
+            legs.style.transform = `${bodyTf} translateX(${(-leg.x).toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
+          }
           if (wasStepping[i] && !agent.stepping && agent.mode === 'move') {
             spawnDust(container, px, Math.round((agent.y / 100) * height));
           }
@@ -125,8 +133,19 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             }}
             src={spriteUrls.showdown(resident.speciesId)}
             alt={speciesName(resident.speciesId)}
-            class={resident.shiny ? 'shiny' : ''}
+            class={`${resident.profile === 'walker' ? 'body-layer ' : ''}${resident.shiny ? 'shiny' : ''}`}
           />
+          {resident.profile === 'walker' && (
+            <img
+              ref={(el) => {
+                legsRef.current[i] = el;
+              }}
+              src={spriteUrls.showdown(resident.speciesId)}
+              alt=""
+              aria-hidden="true"
+              class={`leg-layer ${resident.shiny ? 'shiny' : ''}`}
+            />
+          )}
           <span class="level-badge">Lv {resident.level}</span>
         </div>
       ))}

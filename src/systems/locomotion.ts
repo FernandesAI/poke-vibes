@@ -57,6 +57,7 @@ export interface Agent {
   pauseT: number;
   plantD: number;
   stride: number;
+  legDir: 1 | -1;
 }
 
 interface ProfileSpec {
@@ -82,6 +83,9 @@ export const WALK_SWING_BOOST = 1.6;
 export const WALK_PLANT_MIN = 0.25;
 export const WALK_PLANT_MAX = 0.5;
 export const WALK_PLANT_SQUASH = 0.12;
+export const WALK_LEG_SLIDE = 3;
+export const WALK_LEG_SKEW = 7;
+export const WALK_LEG_RECOVER = 0.1;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY = 20;
@@ -145,6 +149,7 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     pauseT: 0,
     plantD: 0,
     stride: 1,
+    legDir: 1,
   };
 }
 
@@ -253,6 +258,7 @@ function stepWalk(
     agent.vy = 0;
     agent.plantD = WALK_PLANT_MIN + rng() * (WALK_PLANT_MAX - WALK_PLANT_MIN);
     agent.pauseT = agent.plantD;
+    agent.legDir = agent.legDir === 1 ? -1 : 1;
     if (rng() < 0.2) {
       agent.facing = agent.facing === 1 ? -1 : 1;
     }
@@ -290,6 +296,20 @@ export function gaitSquash(agent: Agent): number {
   const since = agent.plantD - agent.pauseT;
   if (since >= WALK_PLANT_SQUASH) return 1;
   return 1 - 0.12 * (1 - since / WALK_PLANT_SQUASH);
+}
+
+export function gaitLegs(agent: Agent): { x: number; skew: number } {
+  if (agent.mode !== 'move') return { x: 0, skew: 0 };
+  if (agent.stepping) {
+    const progress = Math.min(1, agent.stepT / WALK_SWING_DURATION);
+    return {
+      x: WALK_LEG_SLIDE * progress,
+      skew: agent.legDir * WALK_LEG_SKEW * Math.sin(Math.PI * progress),
+    };
+  }
+  const since = agent.plantD - agent.pauseT;
+  const recover = Math.max(0, 1 - since / WALK_LEG_RECOVER);
+  return { x: WALK_LEG_SLIDE * recover, skew: 0 };
 }
 
 export function stepAgent(
