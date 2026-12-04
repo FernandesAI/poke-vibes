@@ -225,6 +225,10 @@ class GameController {
     this.battleLeadIndex = leadIndex;
     const player = makeCombatant(lead.speciesId, lead.level, lead.shiny, lead.nickname);
     this.snapshot.battle = beginBattle(player, wild);
+    saveManager.update((s) => {
+      s.dex.seen = Array.from(new Set([...s.dex.seen, wild.speciesId]));
+    });
+    this.setSave();
     this.emit();
   }
 
@@ -253,9 +257,14 @@ class GameController {
     const save = saveManager.current;
     if (!state || !save || state.over || !this.battleRngRef) return;
     const hasBalls = save.resources.pokeBalls > 0;
+    if (action.kind === 'ball' && hasBalls) {
+      saveManager.update((s) => {
+        s.resources.pokeBalls = Math.max(0, s.resources.pokeBalls - 1);
+      });
+    }
     const next = playerTurn(state, action, this.battleRngRef, hasBalls);
     this.snapshot.battle = next;
-    if (next.over) this.settleBattle(next, action, hasBalls);
+    if (next.over) this.settleBattle(next);
     this.setSave();
     this.emit();
   }
@@ -267,11 +276,8 @@ class GameController {
     this.battleAction(chooseAutoAction(state, (save?.resources.pokeBalls ?? 0) > 0));
   }
 
-  private settleBattle(state: BattleState, action: BattleAction, hadBalls: boolean): void {
+  private settleBattle(state: BattleState): void {
     saveManager.update((s) => {
-      if (action.kind === 'ball' && hadBalls) {
-        s.resources.pokeBalls = Math.max(0, s.resources.pokeBalls - 1);
-      }
       const lead = s.residents[this.battleLeadIndex];
       if (!lead) return;
       if (state.outcome === 'won') {
