@@ -1,4 +1,4 @@
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
 
@@ -49,6 +49,7 @@ export interface SaveData {
   resources: SaveResources;
   foragePlots: ForagePlotState[];
   residents: SaveResident[];
+  party: number[];
   dex: {
     seen: number[];
     caught: number[];
@@ -85,6 +86,7 @@ export function createNewSave(now: number = Date.now()): SaveData {
       { slot: 3, berry: 'oran', progress: 0, respawnMinutes: 0 },
     ],
     residents: [],
+    party: [],
     dex: {
       seen: [],
       caught: [],
@@ -196,6 +198,23 @@ function sanitizePlots(raw: unknown): ForagePlotState[] {
   return out;
 }
 
+function residentsCount(residents: unknown): number {
+  return Array.isArray(residents) ? residents.length : 0;
+}
+
+function sanitizeParty(raw: unknown, residentCount: number): number[] {
+  if (!Array.isArray(raw)) return [];
+  const out: number[] = [];
+  for (const entry of raw) {
+    if (!isFiniteNumber(entry) || !Number.isInteger(entry)) continue;
+    if (entry < 0 || entry >= residentCount) continue;
+    if (out.includes(entry)) continue;
+    out.push(entry);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 export function migrate(raw: unknown): SaveData {
   if (typeof raw !== 'object' || raw === null) return createNewSave();
   const r = raw as Record<string, unknown>;
@@ -217,6 +236,7 @@ export function migrate(raw: unknown): SaveData {
     resources: sanitizeResources(r.resources),
     foragePlots: sanitizePlots(r.foragePlots),
     residents: sanitizeResidents(r.residents),
+    party: sanitizeParty(r.party, residentsCount(r.residents)),
     dex: {
       seen: sanitizeIdList(dex.seen),
       caught: sanitizeIdList(dex.caught),
