@@ -131,7 +131,9 @@ export function App() {
           Fan-made, non-commercial idle game. Data and sprites courtesy of{' '}
           <a href="https://pokeapi.co" target="_blank" rel="noreferrer">PokéAPI</a> and the{' '}
           <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noreferrer">PokeAPI/sprites</a>{' '}
-          project. Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc.
+          project, and Pokémon GO sprite assets by{' '}
+          <a href="https://github.com/PokeMiners/pogo_assets" target="_blank" rel="noreferrer">PokeMiners</a>.
+          Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc.
           and GAME FREAK Inc.
         </p>
       </footer>
