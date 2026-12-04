@@ -1012,3 +1012,17 @@ button:hover {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+.dev-panel .dev-title {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.dev-panel .dev-title:active {
+  cursor: grabbing;
+}
+
+.toast {
+  transition: opacity 0.4s ease;
+}
