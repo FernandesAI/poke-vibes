@@ -34,6 +34,7 @@ export interface BattleState {
   over: boolean;
   outcome: BattleOutcome | null;
   ballsUsed: number;
+  wildFainted: boolean;
 }
 
 export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | { kind: 'run' };
@@ -171,6 +172,7 @@ export function beginBattle(player: BattleCombatant, wild: BattleCombatant): Bat
     over: false,
     outcome: null,
     ballsUsed: 0,
+    wildFainted: false,
   };
 }
 
@@ -211,14 +213,41 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
   const next = clone(state);
   if (next.over) return next;
 
+  if (next.wildFainted) {
+    if (action.kind === 'ball') {
+      if (!hasBalls) {
+        pushLog(next, 'No Pok\u00e9 Balls left!');
+        return next;
+      }
+      next.ballsUsed += 1;
+      pushLog(next, `You threw a Pok\u00e9 Ball! (${next.ballsUsed})`);
+      if (rng() < catchChance(next.wild)) {
+        pushLog(next, `Gotcha! ${next.wild.name} was caught!`);
+        next.over = true;
+        next.outcome = 'caught';
+        return next;
+      }
+      pushLog(next, `Oh no! ${next.wild.name} broke free!`);
+      return next;
+    }
+    if (action.kind === 'run') {
+      pushLog(next, `You let the wild ${next.wild.name} rest. Great spar!`);
+      next.over = true;
+      next.outcome = 'won';
+      return next;
+    }
+    pushLog(next, `The wild ${next.wild.name} is resting peacefully\u2026`);
+    return next;
+  }
+
   if (action.kind === 'move') {
     const move = next.player.moves[action.index];
     if (!move) return next;
     applyMove(next, next.player, next.wild, move, rng, next.player.name);
     if (next.wild.hp <= 0) {
-      pushLog(next, `The wild ${next.wild.name} is out of steam!`);
-      next.over = true;
-      next.outcome = 'won';
+      next.wildFainted = true;
+      pushLog(next, `The wild ${next.wild.name} is resting peacefully\u2026`);
+      pushLog(next, 'Throw a Pok\u00e9 Ball if you want it to join you, or let it be.');
       return next;
     }
   } else if (action.kind === 'ball') {
@@ -263,6 +292,7 @@ function wildTurn(state: BattleState, rng: Rng): BattleState {
 }
 
 export function chooseAutoAction(state: BattleState, hasBalls: boolean): BattleAction {
+  if (state.wildFainted) return hasBalls ? { kind: 'ball' } : { kind: 'run' };
   const ratio = state.wild.hp / state.wild.maxHp;
   if (ratio <= 0.35 && hasBalls) return { kind: 'ball' };
   let best = 0;

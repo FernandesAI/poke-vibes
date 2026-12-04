@@ -47,6 +47,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
 
   const balls = game.getSnapshot().save.resources.pokeBalls;
   const outcome = battle.outcome;
+  const resting = !battle.over && battle.wildFainted;
   const message = battle.over
     ? outcome === 'caught'
       ? 'Gotcha! The new friend joins your sanctuary.'
@@ -55,9 +56,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
         : outcome === 'ran'
           ? 'You got away safely.'
           : 'The Ranger calls it — time to rest.'
-    : auto
-      ? 'Auto training is on — sit back and watch.'
-      : `What will ${battle.player.name} do?`;
+    : resting
+      ? `${battle.wild.name} is resting peacefully — throw a Poké Ball to welcome it, or let it be.`
+      : auto
+        ? 'Auto training is on — sit back and watch.'
+        : `What will ${battle.player.name} do?`;
 
   return (
     <div class="modal-backdrop">
@@ -98,19 +101,20 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           </div>
         ) : (
           <div class="battle-actions">
-            {battle.player.moves.map((move, i) => (
-              <button key={move.id} disabled={auto} onClick={() => game.battleAction({ kind: 'move', index: i })}>
-                {move.name}
-                <span class="move-power">
-                  {move.power} · {move.type}
-                </span>
-              </button>
-            ))}
+            {!resting &&
+              battle.player.moves.map((move, i) => (
+                <button key={move.id} disabled={auto} onClick={() => game.battleAction({ kind: 'move', index: i })}>
+                  {move.name}
+                  <span class="move-power">
+                    {move.power} · {move.type}
+                  </span>
+                </button>
+              ))}
             <button disabled={auto || balls <= 0} onClick={() => game.battleAction({ kind: 'ball' })}>
               Throw Ball <span class="move-power">×{balls}</span>
             </button>
             <button disabled={auto} onClick={() => game.battleAction({ kind: 'run' })}>
-              Run
+              {resting ? 'Let it rest' : 'Run'}
             </button>
             <button class={auto ? 'auto-on' : ''} onClick={() => setAuto((a) => !a)}>
               {auto ? 'Auto: ON' : 'Auto: OFF'}
