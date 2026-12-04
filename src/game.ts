@@ -15,8 +15,11 @@ import { partyLeadIndex, togglePartyMember } from './systems/party';
 import {
   applyDevGrant,
   applyDevReset,
+  applyDevUnlockDex,
   devCareResident,
   devLevelResident,
+  devLevelResidentTo,
+  devResident,
 } from './systems/dev';
 import { DEV_MODE } from './dev';
 import {
@@ -359,6 +362,42 @@ class GameController {
     this.battleRngRef = null;
     this.battleRosterRef = null;
     this.emit();
+  }
+
+  devUnlockDex(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => {
+      applyDevUnlockDex(s);
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+  }
+
+  devAddResident(speciesId: number, level: number, shiny: boolean): boolean {
+    if (!DEV_MODE) return false;
+    const resident = devResident(speciesId, level, shiny, Date.now());
+    if (!resident) return false;
+    saveManager.update((s) => {
+      s.residents.push(resident);
+      s.dex.seen = Array.from(new Set([...s.dex.seen, speciesId]));
+      s.dex.caught = Array.from(new Set([...s.dex.caught, speciesId]));
+      if (shiny) s.dex.shiny = Array.from(new Set([...s.dex.shiny, speciesId]));
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+    return true;
+  }
+
+  devLevelAllTo(level: number): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => {
+      s.residents = s.residents.map((r) => devLevelResidentTo(r, level));
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
   }
 
   devGrantResources(): void {

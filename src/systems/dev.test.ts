@@ -4,12 +4,16 @@ import { expForLevel, MAX_LEVEL } from './exp';
 import {
   applyDevGrant,
   applyDevReset,
+  applyDevUnlockDex,
   DEV_BALL_GRANT,
   DEV_CARE_HAPPINESS,
   DEV_DOLLAR_GRANT,
   devCareResident,
   devLevelResident,
+  devLevelResidentTo,
+  devResident,
 } from './dev';
+import { SPECIES_SEED } from '../data/pokedex';
 
 function resident(overrides: Partial<SaveResident> = {}): SaveResident {
   return {
@@ -75,5 +79,37 @@ describe('dev helpers', () => {
     expect(save.residents).toHaveLength(0);
     expect(save.dex.caught).toHaveLength(0);
     expect(save.createdAt).toBe(12345);
+  });
+
+  it('unlocks every species in the dex', () => {
+    const save = createNewSave(0) as SaveData;
+    applyDevUnlockDex(save);
+    const total = Object.keys(SPECIES_SEED).length;
+    expect(save.dex.seen).toHaveLength(total);
+    expect(save.dex.caught).toHaveLength(total);
+    expect(save.dex.caught).toContain(1);
+    expect(save.dex.caught).toContain(809);
+  });
+
+  it('levels residents to an exact target with matching exp', () => {
+    const leveled = devLevelResidentTo(resident({ level: 5, exp: 125 }), 42);
+    expect(leveled.level).toBe(42);
+    expect(leveled.exp).toBeGreaterThan(125);
+    const clampedLow = devLevelResidentTo(resident(), 0);
+    expect(clampedLow.level).toBe(1);
+    const clampedHigh = devLevelResidentTo(resident(), 999);
+    expect(clampedHigh.level).toBe(MAX_LEVEL);
+  });
+
+  it('builds a dev resident from a known species', () => {
+    const built = devResident(25, 12, true, 555);
+    expect(built).not.toBeNull();
+    expect(built?.speciesId).toBe(25);
+    expect(built?.level).toBe(12);
+    expect(built?.shiny).toBe(true);
+    expect(built?.hunger).toBe(100);
+    expect(built?.exp).toBeGreaterThan(0);
+    expect(devResident(99999, 5, false, 0)).toBeNull();
+    expect(devResident(25, 0, false, 0)?.level).toBe(1);
   });
 });

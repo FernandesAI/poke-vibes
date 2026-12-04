@@ -1,4 +1,5 @@
 import { createNewSave, type SaveData, type SaveResident } from '../save/save';
+import { SPECIES_SEED } from '../data/pokedex';
 import { expForLevel, MAX_LEVEL } from './exp';
 
 export const DEV_DOLLAR_GRANT = 1000;
@@ -23,6 +24,35 @@ export function devCareResident(resident: SaveResident): SaveResident {
   };
 }
 
+export function devLevelResidentTo(resident: SaveResident, level: number): SaveResident {
+  const target = Math.min(MAX_LEVEL, Math.max(1, level));
+  return { ...resident, level: target, exp: Math.max(resident.exp, expForLevel(target)) };
+}
+
+export function applyDevUnlockDex(save: SaveData): void {
+  const all = Object.keys(SPECIES_SEED).map(Number);
+  save.dex.seen = all;
+  save.dex.caught = all;
+}
+
+export function devResident(speciesId: number, level: number, shiny: boolean, now: number): SaveResident | null {
+  const seed = SPECIES_SEED[speciesId];
+  if (!seed) return null;
+  const target = Math.min(MAX_LEVEL, Math.max(1, level));
+  return {
+    speciesId,
+    nickname: null,
+    level: target,
+    exp: expForLevel(target),
+    hunger: 100,
+    happiness: seed.baseHappiness,
+    shiny,
+    joinedAt: now,
+    lastPetAt: 0,
+  };
+}
+
 export function applyDevReset(save: SaveData): void {
   Object.assign(save, createNewSave(save.createdAt));
 }
+
