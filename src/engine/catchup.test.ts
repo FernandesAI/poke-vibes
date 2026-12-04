@@ -15,6 +15,7 @@ function saveWith(options: { lastSeenAt: number; residents?: number }): SaveData
       happiness: 70,
       shiny: false,
       joinedAt: options.lastSeenAt,
+      lastPetAt: 0,
     });
   }
   return save;

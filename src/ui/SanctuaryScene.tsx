@@ -180,6 +180,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     if (content) spawnFloater(content, `+${payout.gain}`, payout.lucky);
   };
 
+  const petResident = (i: number) => {
+    if (game.petResident(i) !== 'petted') return;
+    const content = contentRef.current;
+    const agent = agentsRef.current[i];
+    if (!content || !agent) return;
+    const { width, height } = sizeRef.current;
+    spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
+  };
+
   return (
     <div
       class={`scene ${isNight ? 'night' : 'day'}`}
@@ -198,6 +207,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         <div
           key={`${resident.speciesId}-${i}`}
           class={`resident profile-${resident.profile}`}
+          title="Pet"
+          onClick={() => petResident(i)}
           ref={(el) => {
             wrappersRef.current[i] = el;
           }}
@@ -258,6 +269,20 @@ function spawnRipple(container: HTMLElement, px: number, py: number): void {
   ripple.style.top = `${py}px`;
   container.appendChild(ripple);
   window.setTimeout(() => ripple.remove(), 900);
+}
+
+function spawnHearts(container: HTMLElement, px: number, py: number): void {
+  for (let i = 0; i < 3; i++) {
+    const heart = document.createElement('div');
+    heart.className = 'heart-float';
+    heart.textContent = '♥';
+    heart.style.left = `${px + (i - 1) * 10}px`;
+    heart.style.top = `${py}px`;
+    heart.style.setProperty('--drift', `${(i - 1) * 8}px`);
+    heart.style.animationDelay = `${i * 0.12}s`;
+    container.appendChild(heart);
+    window.setTimeout(() => heart.remove(), 1400);
+  }
 }
 
 function spawnFloater(parent: HTMLElement, text: string, lucky: boolean): void {

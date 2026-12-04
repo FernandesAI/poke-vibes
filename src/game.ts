@@ -6,6 +6,7 @@ import { PokeApiClient } from './api/pokeapi';
 import { IdbPokeApiCache } from './api/idbCache';
 import { simulateMinutes, type SimEvent } from './systems/simulation';
 import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
+import { canPet, petHappiness } from './systems/petting';
 import { SPECIES_SEED } from './data/pokedex';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
@@ -119,6 +120,7 @@ class GameController {
         happiness: seed.baseHappiness,
         shiny: false,
         joinedAt: Date.now(),
+        lastPetAt: 0,
       });
     });
     this.setSave();
@@ -148,6 +150,24 @@ class GameController {
     this.emit();
     void saveManager.persist();
     return true;
+  }
+
+  petResident(index: number): 'petted' | 'cooldown' | null {
+    const save = saveManager.current;
+    const resident = save?.residents[index];
+    if (!save || !resident) return null;
+    const now = Date.now();
+    if (!canPet(resident.lastPetAt, now)) return 'cooldown';
+    saveManager.update((s) => {
+      const target = s.residents[index];
+      if (!target) return;
+      target.happiness = petHappiness(target.happiness);
+      target.lastPetAt = now;
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+    return 'petted';
   }
 
   exportSave(): string {

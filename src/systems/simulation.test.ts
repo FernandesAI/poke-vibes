@@ -16,6 +16,7 @@ function saveWithResident(speciesId = 4, overrides: Partial<SaveData['residents'
     happiness: SPECIES_SEED[speciesId]?.baseHappiness ?? 70,
     shiny: false,
     joinedAt: 0,
+    lastPetAt: 0,
     ...overrides,
   });
   return save;
