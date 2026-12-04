@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   createAgent,
+  gaitBob,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
+  WALK_STEP_DURATION,
   bobOffset,
   type Agent,
   type LocomotionProfile,
@@ -129,10 +131,82 @@ describe('facing', () => {
     agent.goal = { x: 10, y: 60 };
     agent.vx = 0;
     agent.facing = 1;
+    agent.stepping = true;
+    agent.stepT = 0.3;
+    agent.pauseT = 0;
     for (let i = 0; i < 30; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
     }
     expect(agent.facing).toBe(-1);
+  });
+});
+
+describe('gait', () => {
+  it('takes step bursts separated by zero-velocity micro-pauses', () => {
+    const rng = mulberry32(13);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    let stepFrames = 0;
+    let pauseFrames = 0;
+    for (let i = 0; i < 60 * 60; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.mode !== 'move') continue;
+      if (agent.stepping) {
+        stepFrames++;
+      } else {
+        pauseFrames++;
+        expect(agent.vx).toBe(0);
+        expect(agent.vy).toBe(0);
+      }
+    }
+    expect(stepFrames).toBeGreaterThan(0);
+    expect(pauseFrames).toBeGreaterThan(0);
+  });
+
+  it('speed envelope starts below max, peaks mid-step, and fades', () => {
+    const rng = mulberry32(17);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = true;
+    agent.stepT = 0;
+    agent.pauseT = 0;
+    const speeds: number[] = [];
+    for (let i = 0; i < Math.ceil(WALK_STEP_DURATION / DT); i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      speeds.push(Math.hypot(agent.vx, agent.vy));
+    }
+    const maxSpeed = 6;
+    expect(speeds[0]).toBeLessThan(maxSpeed * 0.5);
+    expect(Math.max(...speeds)).toBeGreaterThan(maxSpeed * 0.9);
+    expect(speeds[speeds.length - 1]).toBeLessThan(maxSpeed * 0.5);
+    expect(agent.stepping).toBe(false);
+  });
+
+  it('gaitBob is zero outside an active step and dips mid-step', () => {
+    const rng = mulberry32(19);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'idle';
+    expect(gaitBob(agent)).toBe(0);
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = false;
+    expect(gaitBob(agent)).toBe(0);
+    agent.stepping = true;
+    agent.stepT = 0;
+    expect(gaitBob(agent)).toBe(0);
+    agent.stepT = WALK_STEP_DURATION / 2;
+    expect(gaitBob(agent)).toBeCloseTo(-1.4, 5);
+  });
+
+  it('walker still arrives at goals while stepping', () => {
+    const rng = mulberry32(29);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    let arrived = false;
+    for (let i = 0; i < 60 * 120; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.mode === 'idle' && agent.lastMode === 'move') arrived = true;
+    }
+    expect(arrived).toBe(true);
   });
 });
 
