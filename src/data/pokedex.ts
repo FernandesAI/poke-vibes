@@ -2,6 +2,7 @@ import { KANTO_LOCOMOTION, KANTO_SEED, KANTO_SPRITE_SCALE } from './kanto';
 import { JOHTO_LOCOMOTION, JOHTO_SEED, JOHTO_SPRITE_SCALE } from './johto';
 import { HOENN_LOCOMOTION, HOENN_SEED, HOENN_SPRITE_SCALE } from './hoenn';
 import { SINNOH_LOCOMOTION, SINNOH_SEED, SINNOH_SPRITE_SCALE } from './sinnoh';
+import { UNOVA_LOCOMOTION, UNOVA_SEED, UNOVA_SPRITE_SCALE } from './unova';
 
 export type Locomotion = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
 
@@ -33,6 +34,7 @@ const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
   ...JOHTO_LOCOMOTION,
   ...HOENN_LOCOMOTION,
   ...SINNOH_LOCOMOTION,
+  ...UNOVA_LOCOMOTION,
   ...HAND_LOCOMOTION,
 };
 
@@ -47,6 +49,7 @@ export const SPECIES_SEED: Record<number, SpeciesSeed> = {
   ...JOHTO_SEED,
   ...HOENN_SEED,
   ...SINNOH_SEED,
+  ...UNOVA_SEED,
   1: { id: 1, name: 'Bulbasaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 2, level: 16 } },
   2: { id: 2, name: 'Ivysaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 3, level: 32 } },
   3: { id: 3, name: 'Venusaur', types: ['grass', 'poison'], baseHappiness: 70 },
@@ -89,6 +92,7 @@ export const SPRITE_SCALE: Record<number, number> = {
   ...JOHTO_SPRITE_SCALE,
   ...HOENN_SPRITE_SCALE,
   ...SINNOH_SPRITE_SCALE,
+  ...UNOVA_SPRITE_SCALE,
   1: 0.9, 2: 1.0, 3: 1.2,
   4: 0.8, 5: 0.95, 6: 1.25,
   7: 0.8, 8: 0.95, 9: 1.2,

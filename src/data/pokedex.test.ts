@@ -181,3 +181,36 @@ describe('sinnoh dex completion', () => {
     expect(locomotionOf(479)).toBe('floater');
   });
 });
+
+describe('unova dex completion', () => {
+  it('covers all 156 unova species', () => {
+    for (let id = 494; id <= 649; id += 1) {
+      expect(SPECIES_SEED[id], `unova species ${id} is missing`).toBeDefined();
+    }
+  });
+
+  it('maps canonical unova names', () => {
+    expect(speciesName(649)).toBe('Genesect');
+    expect(speciesName(637)).toBe('Volcarona');
+    expect(speciesName(571)).toBe('Zoroark');
+    expect(speciesName(508)).toBe('Stoutland');
+    expect(speciesName(500)).toBe('Emboar');
+  });
+
+  it('keeps the gen-3 flavor mapping for unova types', () => {
+    expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
+    expect(SPECIES_SEED[589]?.types).toEqual(['bug']);
+    expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
+    expect(SPECIES_SEED[689]).toBeUndefined();
+  });
+
+  it('gives unova evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[495]?.evolvesTo).toEqual({ speciesId: 496, level: 17 });
+    expect(SPECIES_SEED[633]?.evolvesTo).toEqual({ speciesId: 634, level: 50 });
+    expect(SPECIES_SEED[634]?.evolvesTo).toEqual({ speciesId: 635, level: 64 });
+    expect(locomotionOf(592)).toBe('swimmer');
+    expect(locomotionOf(580)).toBe('swimmer');
+    expect(locomotionOf(627)).toBe('flyer');
+    expect(locomotionOf(562)).toBe('floater');
+  });
+});
