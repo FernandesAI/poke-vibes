@@ -19,6 +19,8 @@ const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
   252: 'walker', 253: 'hopper', 254: 'walker',
   255: 'hopper', 256: 'walker', 257: 'walker',
   258: 'swimmer', 259: 'swimmer', 260: 'swimmer',
+  100: 'hopper', 101: 'hopper',
+  10231: 'hopper', 10232: 'hopper',
 };
 
 export function locomotionOf(speciesId: number): Locomotion {
@@ -55,6 +57,10 @@ export const SPECIES_SEED: Record<number, SpeciesSeed> = {
   258: { id: 258, name: 'Mudkip', types: ['water', 'ground'], baseHappiness: 70, evolvesTo: { speciesId: 259, level: 16 } },
   259: { id: 259, name: 'Marshtomp', types: ['water', 'ground'], baseHappiness: 70, evolvesTo: { speciesId: 260, level: 36 } },
   260: { id: 260, name: 'Swampert', types: ['water', 'ground'], baseHappiness: 70 },
+  100: { id: 100, name: 'Voltorb', types: ['electric'], baseHappiness: 70, evolvesTo: { speciesId: 101, level: 30 } },
+  101: { id: 101, name: 'Electrode', types: ['electric'], baseHappiness: 70 },
+  10231: { id: 10231, name: 'Hisuian Voltorb', types: ['electric', 'grass'], baseHappiness: 70, evolvesTo: { speciesId: 10232, level: 30 } },
+  10232: { id: 10232, name: 'Hisuian Electrode', types: ['electric', 'grass'], baseHappiness: 70 },
 };
 
 export function speciesName(id: number): string {
