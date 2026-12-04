@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  actions: write
 
 concurrency:
   group: auto-merge-${{ github.event.workflow_run.id }}
@@ -22,6 +23,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository
     steps:
       - name: Merge the green pull request
+        id: merge
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -54,3 +56,11 @@ jobs:
             gh pr ready "$pr_number" --repo "$REPO"
           fi
           gh pr merge "$pr_number" --repo "$REPO" --merge
+          echo "merged=1" >> "$GITHUB_OUTPUT"
+
+      - name: Trigger the Pages deploy
+        if: steps.merge.outputs.merged == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run deploy.yml --repo "$REPO" --ref main

@@ -8,6 +8,7 @@ import { DexPanel } from './ui/DexPanel';
 import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
 import { BattleModal } from './ui/BattleModal';
+import { DevPanel } from './ui/DevPanel';
 import type { SimEvent } from './systems/simulation';
 
 export function App() {
@@ -95,6 +96,7 @@ export function App() {
       <SanctuaryScene save={save} />
       <Toasts events={snapshot.events} />
       <Hud save={save} />
+      <DevPanel save={save} />
 
       <div class="actions">
         <button onClick={() => game.startScout()}>Scout the meadow</button>

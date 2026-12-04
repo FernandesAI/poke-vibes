@@ -772,3 +772,39 @@ button:hover {
   padding: 1px 6px;
   pointer-events: none;
 }
+
+.dev-panel {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  z-index: 30;
+  background: rgba(20, 26, 40, 0.92);
+  border: 1px dashed #8a6d1f;
+  border-radius: 10px;
+  padding: 0.5rem 0.65rem;
+  font-size: 0.72rem;
+  color: #cdd6e6;
+  max-width: 230px;
+}
+
+.dev-panel .dev-title {
+  color: #ffd166;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.dev-panel p {
+  margin: 0.25rem 0;
+  color: #9aa5bd;
+}
+
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.dev-actions button {
+  font-size: 0.68rem;
+  padding: 0.3rem 0.5rem;
+}
