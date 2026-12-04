@@ -1274,6 +1274,47 @@ button:hover {
   margin: 0 0 0.75rem;
 }
 
+.dex-gen-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+}
+
+.dex-gen-row button {
+  font-size: 0.68rem;
+  padding: 0.25rem 0.55rem;
+  border-radius: 999px;
+}
+
+.dex-gen-row button.active {
+  background: #35507a;
+}
+
+.dex-gen-row .caught-filter.active {
+  background: #3d6b4f;
+}
+
+.dex-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  font-size: 0.72rem;
+  color: #9aa5bd;
+}
+
+.dex-pagination button {
+  font-size: 0.72rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.dex-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .dex-source button {
   font-size: 0.72rem;
   padding: 0.3rem 0.6rem;
