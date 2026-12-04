@@ -30,6 +30,10 @@ describe('GameClock', () => {
           creditedMinutes: 5,
           idleMinutesGained: 5,
           pokeDollarsGained: 1,
+          berriesHarvested: 0,
+          levelsGained: 0,
+          evolutions: [],
+          events: [],
         },
       }),
     });
@@ -50,7 +54,16 @@ describe('GameClock', () => {
       onOfflineSummary: (s) => summaries.push(s),
       catchUp: async ({ save: s }) => ({
         save: s,
-        summary: { awayMinutes: 0, creditedMinutes: 0, idleMinutesGained: 0, pokeDollarsGained: 0 },
+        summary: {
+          awayMinutes: 0,
+          creditedMinutes: 0,
+          idleMinutesGained: 0,
+          pokeDollarsGained: 0,
+          berriesHarvested: 0,
+          levelsGained: 0,
+          evolutions: [],
+          events: [],
+        },
       }),
     });
     await clock.start(save);

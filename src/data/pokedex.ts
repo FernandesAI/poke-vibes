@@ -1,0 +1,43 @@
+export interface SpeciesSeed {
+  id: number;
+  name: string;
+  types: string[];
+  baseHappiness: number;
+  evolvesTo?: { speciesId: number; level: number };
+}
+
+export const STARTER_IDS = [1, 4, 7, 152, 155, 158, 252, 255, 258];
+
+export const SPECIES_SEED: Record<number, SpeciesSeed> = {
+  1: { id: 1, name: 'Bulbasaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 2, level: 16 } },
+  2: { id: 2, name: 'Ivysaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 3, level: 32 } },
+  3: { id: 3, name: 'Venusaur', types: ['grass', 'poison'], baseHappiness: 70 },
+  4: { id: 4, name: 'Charmander', types: ['fire'], baseHappiness: 70, evolvesTo: { speciesId: 5, level: 16 } },
+  5: { id: 5, name: 'Charmeleon', types: ['fire'], baseHappiness: 70, evolvesTo: { speciesId: 6, level: 36 } },
+  6: { id: 6, name: 'Charizard', types: ['fire', 'flying'], baseHappiness: 70 },
+  7: { id: 7, name: 'Squirtle', types: ['water'], baseHappiness: 70, evolvesTo: { speciesId: 8, level: 16 } },
+  8: { id: 8, name: 'Wartortle', types: ['water'], baseHappiness: 70, evolvesTo: { speciesId: 9, level: 36 } },
+  9: { id: 9, name: 'Blastoise', types: ['water'], baseHappiness: 70 },
+  152: { id: 152, name: 'Chikorita', types: ['grass'], baseHappiness: 70, evolvesTo: { speciesId: 153, level: 16 } },
+  153: { id: 153, name: 'Bayleef', types: ['grass'], baseHappiness: 70, evolvesTo: { speciesId: 154, level: 32 } },
+  154: { id: 154, name: 'Meganium', types: ['grass'], baseHappiness: 70 },
+  155: { id: 155, name: 'Cyndaquil', types: ['fire'], baseHappiness: 70, evolvesTo: { speciesId: 156, level: 14 } },
+  156: { id: 156, name: 'Quilava', types: ['fire'], baseHappiness: 70, evolvesTo: { speciesId: 157, level: 36 } },
+  157: { id: 157, name: 'Typhlosion', types: ['fire'], baseHappiness: 70 },
+  158: { id: 158, name: 'Totodile', types: ['water'], baseHappiness: 70, evolvesTo: { speciesId: 159, level: 18 } },
+  159: { id: 159, name: 'Croconaw', types: ['water'], baseHappiness: 70, evolvesTo: { speciesId: 160, level: 30 } },
+  160: { id: 160, name: 'Feraligatr', types: ['water'], baseHappiness: 70 },
+  252: { id: 252, name: 'Treecko', types: ['grass'], baseHappiness: 70, evolvesTo: { speciesId: 253, level: 16 } },
+  253: { id: 253, name: 'Grovyle', types: ['grass'], baseHappiness: 70, evolvesTo: { speciesId: 254, level: 36 } },
+  254: { id: 254, name: 'Sceptile', types: ['grass'], baseHappiness: 70 },
+  255: { id: 255, name: 'Torchic', types: ['fire'], baseHappiness: 70, evolvesTo: { speciesId: 256, level: 16 } },
+  256: { id: 256, name: 'Combusken', types: ['fire', 'fighting'], baseHappiness: 70, evolvesTo: { speciesId: 257, level: 36 } },
+  257: { id: 257, name: 'Blaziken', types: ['fire', 'fighting'], baseHappiness: 70 },
+  258: { id: 258, name: 'Mudkip', types: ['water', 'ground'], baseHappiness: 70, evolvesTo: { speciesId: 259, level: 16 } },
+  259: { id: 259, name: 'Marshtomp', types: ['water', 'ground'], baseHappiness: 70, evolvesTo: { speciesId: 260, level: 36 } },
+  260: { id: 260, name: 'Swampert', types: ['water', 'ground'], baseHappiness: 70 },
+};
+
+export function speciesName(id: number): string {
+  return SPECIES_SEED[id]?.name ?? `#${id}`;
+}

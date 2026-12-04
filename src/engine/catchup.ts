@@ -1,3 +1,4 @@
+import { simulateMinutes, type SimEvent } from '../systems/simulation';
 import type { SaveData } from '../save/save';
 import { MAX_OFFLINE_DAYS } from '../save/save';
 
@@ -6,6 +7,10 @@ export interface OfflineSummary {
   creditedMinutes: number;
   idleMinutesGained: number;
   pokeDollarsGained: number;
+  berriesHarvested: number;
+  levelsGained: number;
+  evolutions: { fromSpecies: number; toSpecies: number }[];
+  events: SimEvent[];
 }
 
 export const COINS_PER_RESIDENT_PER_HOUR = 2;
@@ -27,6 +32,10 @@ export function computeOfflineSummary(save: SaveData, now: number): OfflineSumma
     creditedMinutes,
     idleMinutesGained: creditedMinutes,
     pokeDollarsGained,
+    berriesHarvested: 0,
+    levelsGained: 0,
+    evolutions: [],
+    events: [],
   };
 }
 
@@ -35,9 +44,16 @@ export function applyOfflineProgress(
   now: number,
 ): { save: SaveData; summary: OfflineSummary } {
   const summary = computeOfflineSummary(save, now);
+  const events = simulateMinutes(save, summary.creditedMinutes);
   save.lastSeenAt = now;
   save.progress.idleMinutes += summary.idleMinutesGained;
   save.resources.pokeDollars += summary.pokeDollarsGained;
   save.updatedAt = now;
+  summary.berriesHarvested = events.filter((e) => e.type === 'harvest').length;
+  summary.levelsGained = events.filter((e) => e.type === 'level-up').length;
+  summary.evolutions = events
+    .filter((e): e is Extract<SimEvent, { type: 'evolution' }> => e.type === 'evolution')
+    .map((e) => ({ fromSpecies: e.fromSpecies, toSpecies: e.toSpecies }));
+  summary.events = events;
   return { save, summary };
 }
