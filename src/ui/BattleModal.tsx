@@ -15,14 +15,14 @@ import {
   type ImpactEffect,
 } from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
-import { spriteScale } from '../data/pokedex';
+import { battleSpriteScale } from '../data/pokedex';
 
 const FOE_BASE = 120;
 const ALLY_BASE = 136;
 const FOE_FEET = 194;
 
 function spriteSizes(speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
-  const scale = spriteScale(speciesId);
+  const scale = battleSpriteScale(speciesId);
   const size = Math.round((ally ? ALLY_BASE : FOE_BASE) * scale);
   const platW = Math.round((ally ? 168 : 150) * scale);
   const platH = Math.round((ally ? 34 : 30) * scale);
