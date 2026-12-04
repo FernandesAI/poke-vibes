@@ -28,6 +28,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const wrappersRef = useRef<(HTMLDivElement | null)[]>([]);
   const spritesRef = useRef<(HTMLImageElement | null)[]>([]);
   const legsRef = useRef<(HTMLImageElement | null)[]>([]);
+  const shadowsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const agentsRef = useRef<Agent[]>([]);
   const sizeRef = useRef({ width: 0, height: 0 });
   const [hour] = useState(() => new Date().getHours());
@@ -88,8 +89,14 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             const leg = gaitLegs(agent);
             legs.style.transform = `${bodyTf} translateX(${(-leg.x).toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
           }
+          const shadow = shadowsRef.current[i];
+          if (shadow) {
+            shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
+            shadow.style.transform = `scale(${(1 + bob * 0.08).toFixed(3)})`;
+          }
           if (wasStepping[i] && !agent.stepping && agent.mode === 'move') {
-            spawnDust(container, px, Math.round((agent.y / 100) * height));
+            const kick = -agent.facing * (5 + Math.random() * 3);
+            spawnDust(container, px, Math.round((agent.y / 100) * height), Math.round(kick));
           }
         } else {
           img.style.transform = `scaleX(${agent.facing})`;
@@ -138,6 +145,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             class={`${resident.profile === 'walker' ? 'body-layer ' : ''}${resident.shiny ? 'shiny' : ''}`}
           />
           {resident.profile === 'walker' && (
+            <span
+              class="foot-shadow"
+              aria-hidden="true"
+              ref={(el) => {
+                shadowsRef.current[i] = el;
+              }}
+            />
+          )}
+          {resident.profile === 'walker' && (
             <img
               ref={(el) => {
                 legsRef.current[i] = el;
@@ -155,11 +171,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   );
 }
 
-function spawnDust(container: HTMLElement, px: number, py: number): void {
+function spawnDust(container: HTMLElement, px: number, py: number, kick: number): void {
   const dust = document.createElement('div');
   dust.className = 'dust';
   dust.style.left = `${px}px`;
   dust.style.top = `${py}px`;
+  dust.style.setProperty('--kick', `${kick}px`);
   container.appendChild(dust);
   window.setTimeout(() => dust.remove(), 600);
 }
