@@ -754,6 +754,28 @@ button:hover {
   font-size: 0.7rem;
 }
 
+.battle-status {
+  float: right;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: #f4f6fb;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.battle-status.status-paralysis {
+  background: #b99c1f;
+}
+
+.battle-status.status-burn {
+  background: #d96c2c;
+}
+
+.battle-status.status-poison {
+  background: #8d4bb8;
+}
+
 .battle-message {
   background: #f4f6fb;
   border: 2px solid #2b2d42;

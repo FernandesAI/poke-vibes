@@ -5,6 +5,10 @@ import {
   CATCH_BASE,
   catchChance,
   chooseAutoAction,
+  CRIT_CHANCE,
+  effectiveSpeed,
+  canReceiveStatus,
+  HIGH_CRIT_CHANCE,
   hpStage,
   makeCombatant,
   makeWildEncounter,
@@ -12,6 +16,7 @@ import {
   moveEffectiveness,
   playerTurn,
   statAtLevel,
+  STATUS_CHIP,
   type BattleState,
 } from './battle';
 
@@ -192,6 +197,127 @@ describe('chooseAutoAction', () => {
     const state = beginBattle(player, wild);
     const action = chooseAutoAction(state, false);
     expect(action).toEqual({ kind: 'move', index: 1 });
+  });
+});
+
+describe('turn order', () => {
+  function duel(playerSpecies: number, wildSpecies: number): BattleState {
+    return beginBattle(makeCombatant(playerSpecies, 10, false, 'Bubbles'), makeCombatant(wildSpecies, 10));
+  }
+
+  function firstStrike(state: BattleState, next: BattleState): string {
+    void state;
+    const line = next.log.find((l) => l.includes(' used '));
+    return line ?? '';
+  }
+
+  it('lets the faster pokemon strike first', () => {
+    const state = duel(4, 158);
+    expect(state.player.speed).toBeGreaterThan(state.wild.speed);
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(7), true);
+    expect(firstStrike(state, next)).toMatch(/^Bubbles used /);
+  });
+
+  it('lets the slower pokemon move second', () => {
+    const state = duel(158, 4);
+    expect(state.player.speed).toBeLessThan(state.wild.speed);
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(7), true);
+    expect(firstStrike(state, next)).toMatch(/^Wild /);
+  });
+
+  it('sends priority moves first even when slower', () => {
+    const state = duel(7, 4);
+    expect(state.player.speed).toBeLessThan(state.wild.speed);
+    state.player.moves = [{ id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal', priority: 1 }];
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(7), true);
+    expect(firstStrike(state, next)).toMatch(/^Bubbles used Quick Attack!/);
+  });
+
+  it('halves speed for turn order while paralyzed', () => {
+    const state = duel(4, 7);
+    expect(state.player.speed).toBeGreaterThan(state.wild.speed);
+    state.player.status = 'paralysis';
+    expect(effectiveSpeed(state.player)).toBe(Math.floor(state.player.speed / 2));
+    expect(effectiveSpeed(state.player)).toBeLessThan(state.wild.speed);
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(7), true);
+    expect(firstStrike(state, next)).toMatch(/^Wild /);
+  });
+
+  it('full paralysis can cost a turn', () => {
+    const state = duel(4, 158);
+    state.player.status = 'paralysis';
+    const next = playerTurn(state, { kind: 'move', index: 0 }, fixedRng([0.01]), true);
+    expect(next.log.some((l) => l.includes("is paralyzed! It can't move!"))).toBe(true);
+  });
+
+  it('crits at 1/16 and high-crit moves at 1/8', () => {
+    expect(CRIT_CHANCE).toBeCloseTo(1 / 16);
+    expect(HIGH_CRIT_CHANCE).toBeCloseTo(1 / 8);
+  });
+});
+
+describe('status conditions', () => {
+  it('electric moves can paralyze the wild pokemon', () => {
+    const state = beginBattle(makeCombatant(100, 10, false, 'Zap'), makeCombatant(7, 10));
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.5, 0.5, 0.5, 0.01, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.wild.status).toBe('paralysis');
+    expect(next.log.some((l) => l.includes('is paralyzed!'))).toBe(true);
+  });
+
+  it('fire types cannot be burned', () => {
+    const state = beginBattle(makeCombatant(255, 10, false, 'Chick'), makeCombatant(4, 10));
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.5, 0.5, 0.01, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.wild.status).toBeNull();
+    expect(next.log.some((l) => l.includes('was burned'))).toBe(false);
+  });
+
+  it('burn halves the attacker strike', () => {
+    function damageTaken(burned: boolean): number {
+      const state = beginBattle(makeCombatant(4, 10, false, 'Flame'), makeCombatant(7, 10));
+      state.wild.status = burned ? 'burn' : null;
+      const next = playerTurn(state, { kind: 'move', index: 0 }, fixedRng([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+      return next.player.maxHp - next.player.hp;
+    }
+    expect(damageTaken(true)).toBeLessThan(damageTaken(false));
+  });
+
+  it('poison ticks at the end of the turn', () => {
+    const state = beginBattle(makeCombatant(7, 10, false, 'Bubbles'), makeCombatant(4, 10));
+    state.player.status = 'poison';
+    const next = playerTurn(state, { kind: 'move', index: 0 }, fixedRng([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.log.some((l) => l.includes('is hurt by poison'))).toBe(true);
+    expect(next.player.hp).toBeLessThanOrEqual(next.player.maxHp - Math.max(1, Math.floor(next.player.maxHp / 8)));
+  });
+
+  it('burn ticks at the end of the turn', () => {
+    const state = beginBattle(makeCombatant(7, 10, false, 'Bubbles'), makeCombatant(4, 10));
+    state.wild.status = 'burn';
+    const next = playerTurn(state, { kind: 'move', index: 0 }, fixedRng([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.log.some((l) => l.includes('is hurt by its burn'))).toBe(true);
+    expect(next.wild.hp).toBeLessThan(next.wild.maxHp);
+  });
+
+  it('blocks status on immune types and on an existing status', () => {
+    const fire = makeCombatant(4, 5);
+    expect(canReceiveStatus(fire, 'burn')).toBe(false);
+    expect(canReceiveStatus(fire, 'paralysis')).toBe(true);
+    const poisonMon = makeCombatant(1, 5);
+    expect(canReceiveStatus(poisonMon, 'poison')).toBe(false);
+    const already = makeCombatant(7, 5);
+    already.status = 'burn';
+    expect(canReceiveStatus(already, 'paralysis')).toBe(false);
+  });
+
+  it('labels status chips for the battle plates', () => {
+    expect(STATUS_CHIP.paralysis).toBe('PAR');
+    expect(STATUS_CHIP.burn).toBe('BRN');
+    expect(STATUS_CHIP.poison).toBe('PSN');
+  });
+
+  it('completes the effectiveness chart for ground defenders', () => {
+    expect(moveEffectiveness('water', ['ground'])).toBe(2);
+    expect(moveEffectiveness('grass', ['ground'])).toBe(2);
+    expect(moveEffectiveness('water', ['water', 'ground'])).toBe(1);
   });
 });
 
