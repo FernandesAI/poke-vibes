@@ -8,6 +8,7 @@ import {
   gaitBob,
   gaitLegs,
   gaitSquash,
+  gaitWaddle,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
@@ -75,7 +76,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const bob = walker ? gaitBob(agent) : bobOffset(view.profile, t);
         const px = Math.round((agent.x / 100) * width);
         const py = Math.round(((agent.y + bob) / 100) * height);
-        wrapper.style.transform = `translate(${px}px, ${py}px)`;
+        const tilt = walker ? gaitWaddle(agent) : 0;
+        wrapper.style.transform = `translate(${px}px, ${py}px) rotate(${tilt.toFixed(2)}deg)`;
         if (walker) {
           const squash = gaitSquash(agent);
           const widen = 1 + (1 - squash) * 0.5;

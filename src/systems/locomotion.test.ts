@@ -4,6 +4,7 @@ import {
   gaitBob,
   gaitLegs,
   gaitSquash,
+  gaitWaddle,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
@@ -144,12 +145,14 @@ describe('facing', () => {
 });
 
 describe('gait', () => {
-  it('plants more than it swings, with strictly zero velocity while planted', () => {
+  it('takes quick steps with brief plants and zero velocity while planted', () => {
     const rng = mulberry32(13);
     const agent = createAgent('walker', SCENE_ZONES, rng);
     let swingFrames = 0;
     let plantFrames = 0;
+    let footfalls = 0;
     for (let i = 0; i < 60 * 60; i++) {
+      const wasStepping = agent.stepping;
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
       if (agent.mode !== 'move') continue;
       if (agent.stepping) {
@@ -158,10 +161,12 @@ describe('gait', () => {
         plantFrames++;
         expect(agent.vx).toBe(0);
         expect(agent.vy).toBe(0);
+        if (wasStepping) footfalls++;
       }
     }
     expect(swingFrames).toBeGreaterThan(0);
-    expect(plantFrames).toBeGreaterThan(swingFrames);
+    expect(plantFrames).toBeGreaterThan(0);
+    expect(footfalls).toBeGreaterThan(50);
   });
 
   it('moves only during short swings and covers ground in pulses', () => {
@@ -179,12 +184,12 @@ describe('gait', () => {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
       speeds.push(Math.hypot(agent.vx, agent.vy));
     }
-    const peak = 6 * 1.6;
+    const peak = 6 * 0.9;
     expect(speeds[0]).toBeLessThan(peak * 0.75);
     expect(Math.max(...speeds)).toBeGreaterThan(peak * 0.95);
     expect(agent.stepping).toBe(false);
     expect(agent.vx).toBe(0);
-    expect(Math.abs(agent.x - startX)).toBeGreaterThan(1);
+    expect(Math.abs(agent.x - startX)).toBeGreaterThan(0.5);
   });
 
   it('gaitBob lifts only mid-swing', () => {
@@ -200,7 +205,7 @@ describe('gait', () => {
     agent.stepT = 0;
     expect(gaitBob(agent)).toBe(0);
     agent.stepT = WALK_SWING_DURATION / 2;
-    expect(gaitBob(agent)).toBeCloseTo(-1.6, 5);
+    expect(gaitBob(agent)).toBeCloseTo(-0.6, 5);
     agent.stepT = WALK_SWING_DURATION;
     expect(gaitBob(agent)).toBe(0);
   });
@@ -213,12 +218,12 @@ describe('gait', () => {
     agent.stepping = true;
     expect(gaitSquash(agent)).toBe(1);
     agent.stepping = false;
-    agent.plantD = 0.4;
-    agent.pauseT = 0.4;
+    agent.plantD = 0.15;
+    agent.pauseT = 0.15;
     expect(gaitSquash(agent)).toBeCloseTo(0.88, 5);
-    agent.pauseT = 0.31;
-    expect(gaitSquash(agent)).toBeCloseTo(0.97, 5);
-    agent.pauseT = 0.2;
+    agent.pauseT = 0.11;
+    expect(gaitSquash(agent)).toBeCloseTo(0.93333, 4);
+    agent.pauseT = 0.05;
     expect(gaitSquash(agent)).toBe(1);
   });
 
@@ -269,12 +274,12 @@ describe('gaitLegs', () => {
     expect(gaitLegs(agent)).toEqual({ x: 0, skew: 0 });
     agent.stepT = WALK_SWING_DURATION / 2;
     const mid = gaitLegs(agent);
-    expect(mid.x).toBeCloseTo(1.5, 5);
-    expect(mid.skew).toBeCloseTo(7, 5);
+    expect(mid.x).toBeCloseTo(2.5, 5);
+    expect(mid.skew).toBeCloseTo(14, 5);
     agent.legDir = -1;
-    expect(gaitLegs(agent).skew).toBeCloseTo(-7, 5);
+    expect(gaitLegs(agent).skew).toBeCloseTo(-14, 5);
     agent.stepT = WALK_SWING_DURATION;
-    expect(gaitLegs(agent).x).toBeCloseTo(3, 5);
+    expect(gaitLegs(agent).x).toBeCloseTo(5, 5);
   });
 
   it('snaps legs back to neutral shortly after the footfall', () => {
@@ -283,13 +288,51 @@ describe('gaitLegs', () => {
     agent.mode = 'move';
     agent.goal = { x: 10, y: 60 };
     agent.stepping = false;
-    agent.plantD = 0.4;
-    agent.pauseT = 0.4;
-    expect(gaitLegs(agent).x).toBeCloseTo(3, 5);
-    agent.pauseT = 0.35;
-    expect(gaitLegs(agent).x).toBeCloseTo(1.5, 5);
-    agent.pauseT = 0.25;
+    agent.plantD = 0.15;
+    agent.pauseT = 0.15;
+    expect(gaitLegs(agent).x).toBeCloseTo(5, 5);
+    agent.pauseT = 0.12;
+    expect(gaitLegs(agent).x).toBeCloseTo(2.5, 5);
+    agent.pauseT = 0.05;
     expect(gaitLegs(agent).x).toBe(0);
+  });
+});
+
+describe('gaitWaddle', () => {
+  it('rocks the body only mid-swing, alternating direction per footfall', () => {
+    const rng = mulberry32(47);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'idle';
+    expect(gaitWaddle(agent)).toBe(0);
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = false;
+    expect(gaitWaddle(agent)).toBe(0);
+    agent.stepping = true;
+    agent.stepT = 0;
+    expect(gaitWaddle(agent)).toBe(0);
+    agent.legDir = 1;
+    agent.stepT = WALK_SWING_DURATION / 2;
+    expect(gaitWaddle(agent)).toBeCloseTo(7, 5);
+    agent.legDir = -1;
+    expect(gaitWaddle(agent)).toBeCloseTo(-7, 5);
+    agent.stepT = WALK_SWING_DURATION;
+    expect(gaitWaddle(agent)).toBe(0);
+  });
+
+  it('waddle and leg skew stay in phase within a swing', () => {
+    const rng = mulberry32(53);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = true;
+    agent.legDir = 1;
+    agent.stepT = WALK_SWING_DURATION / 4;
+    const tilt = gaitWaddle(agent);
+    const skew = gaitLegs(agent).skew;
+    expect(tilt).toBeGreaterThan(0);
+    expect(skew).toBeGreaterThan(0);
+    expect(Math.sign(tilt)).toBe(Math.sign(skew));
   });
 });
 
