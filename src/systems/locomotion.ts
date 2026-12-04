@@ -80,7 +80,9 @@ export const PROFILE_SPECS: Record<LocomotionProfile, ProfileSpec> = {
 
 export const WALK_STEP_PERIOD = 0.38;
 export const WALK_LEG_SLIDE = 2;
+export const WALK_LEG_SKEW = 4;
 export const WALK_BODY_NUDGE = 1.2;
+export const WALK_TURN_NARROW = 0.35;
 export const WALK_BOB = 1.6;
 export const WALK_STEP_SQUASH = 0.08;
 export const WALK_SETTLE_RADIUS = 3;
@@ -257,6 +259,11 @@ function stepWalk(
   dt: number,
   rng: Rng,
 ): void {
+  if (agent.turnT > 0) {
+    agent.vx = 0;
+    agent.vy = 0;
+    return;
+  }
   if (!agent.stepping) {
     agent.vx = 0;
     agent.vy = 0;
@@ -306,7 +313,8 @@ function stepWalk(
 export function gaitFacing(agent: Agent): number {
   if (agent.turnT <= 0) return agent.facing;
   const progress = Math.min(1, 1 - agent.turnT / WALK_TURN_DURATION);
-  return agent.turnFrom * (1 - 2 * progress);
+  const narrow = 1 - (1 - WALK_TURN_NARROW) * Math.sin(Math.PI * progress);
+  return (progress < 0.5 ? agent.turnFrom : agent.facing) * narrow;
 }
 
 export function gaitBob(agent: Agent): number {
@@ -322,12 +330,12 @@ export function gaitSquash(agent: Agent): number {
   return 1 - WALK_STEP_SQUASH * Math.max(0, 1 - toStep / 0.1);
 }
 
-export function gaitLegs(agent: Agent): { legsX: number; bodyX: number; flip: 1 | -1 } {
-  if (agent.mode !== 'move' || !agent.stepping) return { legsX: 0, bodyX: 0, flip: 1 };
+export function gaitLegs(agent: Agent): { legsX: number; bodyX: number; skew: number } {
+  if (agent.mode !== 'move' || !agent.stepping) return { legsX: 0, bodyX: 0, skew: 0 };
   return {
     legsX: agent.legDir * WALK_LEG_SLIDE,
     bodyX: -agent.legDir * WALK_BODY_NUDGE,
-    flip: agent.legDir,
+    skew: agent.legDir * WALK_LEG_SKEW,
   };
 }
 

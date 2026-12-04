@@ -11,9 +11,11 @@ import {
   stepAgent,
   WALK_BODY_NUDGE,
   WALK_BOB,
+  WALK_LEG_SKEW,
   WALK_LEG_SLIDE,
   WALK_STEP_PERIOD,
   WALK_STEP_SQUASH,
+  WALK_TURN_DURATION,
   type Agent,
   type LocomotionProfile,
 } from './locomotion';
@@ -150,7 +152,7 @@ describe('facing', () => {
     expect(sawLeft).toBe(true);
   });
 
-  it('squashes through zero while turning instead of snapping', () => {
+  it('pivots through a narrow profile without ever inverting flat', () => {
     const rng = mulberry32(71);
     const agent = createAgent('walker', SCENE_ZONES, rng);
     agent.x = 80;
@@ -163,16 +165,48 @@ describe('facing', () => {
     agent.stepT = 0.2;
     agent.pauseT = 0;
     let turned = false;
-    let sawSquash = false;
+    let sawNarrow = false;
+    let sawSwap = false;
     for (let i = 0; i < 60; i++) {
       const before = agent.facing as 1 | -1;
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
       const after = agent.facing as 1 | -1;
       if (after !== before) turned = true;
-      if (turned && Math.abs(gaitFacing(agent)) < 0.99) sawSquash = true;
+      const rendered = gaitFacing(agent);
+      expect(Math.abs(rendered)).toBeGreaterThan(0.3);
+      if (turned && Math.abs(rendered) < 0.5) sawNarrow = true;
+      if (Math.abs(rendered) < 0.5 && Math.sign(rendered) !== before) sawSwap = true;
     }
     expect(turned).toBe(true);
-    expect(sawSquash).toBe(true);
+    expect(sawNarrow).toBe(true);
+    expect(sawSwap).toBe(true);
+  });
+
+  it('holds position while turning instead of sliding through the turn', () => {
+    const rng = mulberry32(91);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.x = 80;
+    agent.y = 60;
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.turnFrom = 1;
+    agent.facing = -1;
+    agent.stepping = true;
+    agent.stepT = 0.2;
+    agent.pauseT = 0;
+    agent.turnT = WALK_TURN_DURATION;
+    const startX = agent.x;
+    let turned = false;
+    while (agent.turnT > 0) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      turned = true;
+      if (agent.turnT > 0) {
+        expect(agent.x).toBe(startX);
+        expect(agent.vx).toBe(0);
+        expect(agent.vy).toBe(0);
+      }
+    }
+    expect(turned).toBe(true);
   });
 
   it('glances around while idle', () => {
@@ -350,24 +384,24 @@ describe('gait', () => {
 describe('gaitLegs', () => {
   it('is neutral when not moving or while idle', () => {
     const agent = createAgent('walker', SCENE_ZONES, mulberry32(37));
-    expect(gaitLegs(agent)).toEqual({ legsX: 0, bodyX: 0, flip: 1 });
+    expect(gaitLegs(agent)).toEqual({ legsX: 0, bodyX: 0, skew: 0 });
     agent.mode = 'move';
     agent.goal = { x: 10, y: 60 };
     agent.stepping = false;
     agent.pauseT = 0.2;
-    expect(gaitLegs(agent)).toEqual({ legsX: 0, bodyX: 0, flip: 1 });
+    expect(gaitLegs(agent)).toEqual({ legsX: 0, bodyX: 0, skew: 0 });
   });
 
-  it('mirror-flips the leg layer and counter-nudges the body per pose', () => {
+  it('alternates leg slide and skew per pose without mirroring the sprite', () => {
     const agent = createAgent('walker', SCENE_ZONES, mulberry32(41));
     agent.mode = 'move';
     agent.goal = { x: 10, y: 60 };
     agent.stepping = true;
     agent.stepT = 0;
     agent.legDir = 1;
-    expect(gaitLegs(agent)).toEqual({ legsX: WALK_LEG_SLIDE, bodyX: -WALK_BODY_NUDGE, flip: 1 });
+    expect(gaitLegs(agent)).toEqual({ legsX: WALK_LEG_SLIDE, bodyX: -WALK_BODY_NUDGE, skew: WALK_LEG_SKEW });
     agent.legDir = -1;
-    expect(gaitLegs(agent)).toEqual({ legsX: -WALK_LEG_SLIDE, bodyX: WALK_BODY_NUDGE, flip: -1 });
+    expect(gaitLegs(agent)).toEqual({ legsX: -WALK_LEG_SLIDE, bodyX: WALK_BODY_NUDGE, skew: -WALK_LEG_SKEW });
   });
 });
 
