@@ -75,7 +75,7 @@ function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant
 
 function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number }) {
   const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
-  const flyer = locomotionOf(combatant.speciesId) === 'flyer';
+  const profile = locomotionOf(combatant.speciesId);
   const img = (
     <img
       src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
@@ -84,9 +84,19 @@ function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: Bat
       style={{ width: `${size}px`, height: `${size}px` }}
     />
   );
+  const body =
+    profile === 'flyer' ? (
+      <span class="flap-layer" aria-hidden="true">{img}</span>
+    ) : profile === 'floater' ? (
+      <span class="hover-layer" aria-hidden="true">{img}</span>
+    ) : profile === 'swimmer' ? (
+      <span class="sway-layer" aria-hidden="true">{img}</span>
+    ) : (
+      img
+    );
   return (
     <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`} style={plate}>
-      {flyer ? <span class="flap-layer" aria-hidden="true">{img}</span> : img}
+      {body}
       <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
   );
