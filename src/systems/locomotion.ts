@@ -78,14 +78,15 @@ export const PROFILE_SPECS: Record<LocomotionProfile, ProfileSpec> = {
   swimmer: { maxSpeed: 3.2, maxForce: 5, idleMin: 2, idleMax: 6, arrivalRadius: 3, bobAmp: 0.5, bobPeriod: 2.8 },
 };
 
-export const WALK_SWING_DURATION = 0.3;
-export const WALK_SWING_BOOST = 1.6;
-export const WALK_PLANT_MIN = 0.25;
-export const WALK_PLANT_MAX = 0.5;
-export const WALK_PLANT_SQUASH = 0.12;
-export const WALK_LEG_SLIDE = 3;
-export const WALK_LEG_SKEW = 7;
-export const WALK_LEG_RECOVER = 0.1;
+export const WALK_SWING_DURATION = 0.22;
+export const WALK_SWING_BOOST = 0.9;
+export const WALK_PLANT_MIN = 0.08;
+export const WALK_PLANT_MAX = 0.18;
+export const WALK_PLANT_SQUASH = 0.09;
+export const WALK_LEG_SLIDE = 5;
+export const WALK_LEG_SKEW = 14;
+export const WALK_LEG_RECOVER = 0.06;
+export const WALK_WADDLE_TILT = 7;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY = 20;
@@ -288,7 +289,14 @@ export function gaitBob(agent: Agent): number {
   if (agent.mode !== 'move' || !agent.stepping) return 0;
   const progress = agent.stepT / WALK_SWING_DURATION;
   if (progress <= 0 || progress >= 1) return 0;
-  return -Math.sin(Math.PI * progress) * 1.6;
+  return -Math.sin(Math.PI * progress) * 0.6;
+}
+
+export function gaitWaddle(agent: Agent): number {
+  if (agent.mode !== 'move' || !agent.stepping) return 0;
+  const progress = agent.stepT / WALK_SWING_DURATION;
+  if (progress <= 0 || progress >= 1) return 0;
+  return agent.legDir * WALK_WADDLE_TILT * Math.sin(Math.PI * progress);
 }
 
 export function gaitSquash(agent: Agent): number {

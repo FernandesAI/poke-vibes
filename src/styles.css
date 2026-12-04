@@ -163,6 +163,7 @@ button:hover {
   width: 64px;
   text-align: center;
   will-change: transform;
+  transform-origin: 50% 100%;
 }
 
 .resident img {
