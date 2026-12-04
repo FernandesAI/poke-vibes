@@ -84,3 +84,37 @@ describe('kanto dex completion', () => {
     expect(SPECIES_SEED[133]?.evolvesTo).toBeUndefined();
   });
 });
+
+describe('johto dex completion', () => {
+  it('covers all 100 johto species', () => {
+    for (let id = 152; id <= 251; id += 1) {
+      expect(SPECIES_SEED[id], `johto species ${id} is missing`).toBeDefined();
+    }
+  });
+
+  it('maps canonical johto names', () => {
+    expect(speciesName(248)).toBe('Tyranitar');
+    expect(speciesName(197)).toBe('Umbreon');
+    expect(speciesName(249)).toBe('Lugia');
+    expect(speciesName(245)).toBe('Suicune');
+    expect(speciesName(250)).toBe('Ho-Oh');
+    expect(speciesName(242)).toBe('Blissey');
+  });
+
+  it('keeps the gen-3 flavor mapping for johto types', () => {
+    expect(SPECIES_SEED[197]?.types).toEqual(['dark']);
+    expect(SPECIES_SEED[248]?.types).toEqual(['rock', 'dark']);
+    expect(SPECIES_SEED[208]?.types).toEqual(['ground']);
+    expect(SPECIES_SEED[209]?.types).toEqual(['normal']);
+    expect(SPECIES_SEED[227]?.types).toEqual(['flying']);
+  });
+
+  it('gives johto evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[152]?.evolvesTo).toEqual({ speciesId: 153, level: 16 });
+    expect(SPECIES_SEED[246]?.evolvesTo).toEqual({ speciesId: 247, level: 30 });
+    expect(SPECIES_SEED[247]?.evolvesTo).toEqual({ speciesId: 248, level: 55 });
+    expect(locomotionOf(170)).toBe('swimmer');
+    expect(locomotionOf(227)).toBe('flyer');
+    expect(locomotionOf(200)).toBe('floater');
+  });
+});
