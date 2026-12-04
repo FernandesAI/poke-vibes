@@ -1,7 +1,17 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
 import { hpStage, STATUS_CHIP } from '../systems/battle';
+import {
+  IMPACT_LIFETIME_MS as FX_LIFE,
+  impactEffect,
+  INTRO_DURATION_MS,
+  shakeClass,
+  skyGradient,
+  skyPalette,
+  typeColor,
+  type ImpactEffect,
+} from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
 import { spriteScale } from '../data/pokedex';
 
@@ -23,6 +33,14 @@ function spriteSizes(speciesId: number, ally: boolean): { size: number; plate: R
     plate,
     platform: { width: `${platW}px`, height: `${platH}px`, marginTop: `-${overlap}px` },
   };
+}
+
+interface FloatingFx {
+  id: number;
+  side: 'foe' | 'ally';
+  kind: 'hit' | 'crit';
+  magnitude: number;
+  damage: number;
 }
 
 function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
@@ -47,14 +65,14 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
   );
 }
 
-function BattleSprite({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
+function BattleSprite({ combatant, ally, resting }: { combatant: BattleCombatant; ally: boolean; resting: boolean }) {
   const { size, plate, platform } = spriteSizes(combatant.speciesId, ally);
   return (
     <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`} style={plate}>
       <img
         src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
         alt={combatant.name}
-        class={combatant.shiny ? 'shiny' : ''}
+        class={`${combatant.shiny ? 'shiny' : ''} ${resting ? 'resting-fade' : ''}`}
         style={{ width: `${size}px`, height: `${size}px` }}
       />
       <span class="battle-platform" aria-hidden="true" style={platform} />
@@ -64,29 +82,76 @@ function BattleSprite({ combatant, ally }: { combatant: BattleCombatant; ally: b
 
 export function BattleModal({ battle }: { battle: BattleState }) {
   const [auto, setAuto] = useState(false);
+  const [intro, setIntro] = useState(true);
+  const [zoomed, setZoomed] = useState(false);
+  const [fx, setFx] = useState<FloatingFx | null>(null);
+  const prevHp = useRef<{ wild: number; player: number } | null>(null);
 
   useEffect(() => {
-    if (!auto || battle.over) return;
+    const zoom = window.setTimeout(() => setZoomed(true), 60);
+    const ready = window.setTimeout(() => setIntro(false), INTRO_DURATION_MS);
+    return () => {
+      window.clearTimeout(zoom);
+      window.clearTimeout(ready);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!intro) {
+      const prev = prevHp.current;
+      prevHp.current = { wild: battle.wild.hp, player: battle.player.hp };
+      if (!prev) return;
+      const crit = battle.log[battle.log.length - 1] === 'A critical hit!';
+      let next: FloatingFx | null = null;
+      if (battle.wild.hp < prev.wild) {
+        const effect: ImpactEffect | null = impactEffect(prev.wild, battle.wild.hp, crit);
+        if (effect) next = { ...effect, side: 'foe', id: Date.now() };
+      } else if (battle.player.hp < prev.player) {
+        const effect = impactEffect(prev.player, battle.player.hp, crit);
+        if (effect) next = { ...effect, side: 'ally', id: Date.now() };
+      }
+      if (next) setFx(next);
+    } else {
+      prevHp.current = { wild: battle.wild.hp, player: battle.player.hp };
+    }
+  }, [battle, intro]);
+
+  useEffect(() => {
+    if (!fx) return;
+    const id = window.setTimeout(() => setFx(null), FX_LIFE);
+    return () => window.clearTimeout(id);
+  }, [fx]);
+
+  useEffect(() => {
+    if (!auto || battle.over || intro) return;
     const id = window.setInterval(() => game.battleAutoStep(), 900);
     return () => window.clearInterval(id);
-  }, [auto, battle.over]);
+  }, [auto, battle.over, intro]);
 
   const balls = game.getSnapshot().save.resources.pokeBalls;
   const outcome = battle.outcome;
   const resting = !battle.over && battle.wildFainted;
+  const cinematic = intro || resting || battle.over;
+  const sky = skyGradient(skyPalette(new Date().getHours()));
+  const shake = fx ? shakeClass(fx.magnitude, fx.kind === 'crit') : null;
+  const foeImpact = fx?.side === 'foe' ? fx : null;
+  const allyImpact = fx?.side === 'ally' ? fx : null;
+
   const message = battle.over
     ? outcome === 'caught'
       ? 'Gotcha! The new friend joins your sanctuary.'
       : outcome === 'won'
-        ? 'The spar is over — your friend is beaming!'
+        ? 'The spar is over \u2014 your friend is beaming!'
         : outcome === 'ran'
           ? 'You got away safely.'
-          : 'The Ranger calls it — time to rest.'
+          : 'The Ranger calls it \u2014 time to rest.'
     : resting
-      ? `${battle.wild.name} is resting peacefully — throw a Poké Ball to welcome it, or let it be.`
-      : auto
-        ? 'Auto training is on — sit back and watch.'
-        : `What will ${battle.player.name} do?`;
+      ? `${battle.wild.name} is resting peacefully \u2014 throw a Pok\u00e9 Ball to welcome it, or let it be.`
+      : intro
+        ? 'A wild visitor approaches\u2026'
+        : auto
+          ? 'Auto training is on \u2014 sit back and watch.'
+          : `What will ${battle.player.name} do?`;
 
   return (
     <div class="modal-backdrop">
@@ -98,11 +163,45 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           </button>
         </div>
 
-        <div class="battle-stage">
+        <div
+          class={`battle-stage ${intro ? 'stage-intro' : ''} ${shake ?? ''} ${cinematic ? 'stage-cinematic' : ''}`}
+          style={{ background: sky }}
+          onClick={() => intro && setIntro(false)}
+        >
+          <span class="letterbox letterbox-top" aria-hidden="true" />
+          <span class="letterbox letterbox-bottom" aria-hidden="true" />
+          <span class={`camera-inner ${zoomed ? 'camera-in' : 'camera-out'}`}>
+            <BattleSprite combatant={battle.wild} ally={false} resting={resting} />
+            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} />
+          </span>
           <BattleInfo combatant={battle.wild} ally={false} />
-          <BattleSprite combatant={battle.wild} ally={false} />
-          <BattleSprite combatant={battle.player} ally={true} />
           <BattleInfo combatant={battle.player} ally={true} />
+          <span class="ball-arc" aria-hidden="true" />
+          <span class="flash-burst" aria-hidden="true" />
+          {foeImpact && (
+            <>
+              <span
+                key={`fx-${foeImpact.id}`}
+                class={`battle-impact impact-${foeImpact.kind}`}
+                style={{ '--fx-color': typeColor(battle.player.types[0] ?? 'normal'), right: '70px', top: '150px' } as Record<string, string>}
+              />
+              <span key={`dmg-${foeImpact.id}`} class="damage-float foe-damage" style={{ '--mag': `${foeImpact.magnitude}` } as Record<string, string>}>
+                -{foeImpact.damage}
+              </span>
+            </>
+          )}
+          {allyImpact && (
+            <>
+              <span
+                key={`fx-${allyImpact.id}`}
+                class={`battle-impact impact-${allyImpact.kind}`}
+                style={{ '--fx-color': typeColor(battle.wild.types[0] ?? 'normal'), left: '80px', bottom: '110px' } as Record<string, string>}
+              />
+              <span key={`dmg-${allyImpact.id}`} class="damage-float ally-damage" style={{ '--mag': `${allyImpact.magnitude}` } as Record<string, string>}>
+                -{allyImpact.damage}
+              </span>
+            </>
+          )}
         </div>
 
         <div class="battle-message">{message}</div>
@@ -129,17 +228,17 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <div class="battle-actions">
             {!resting &&
               battle.player.moves.map((move, i) => (
-                <button key={move.id} disabled={auto} onClick={() => game.battleAction({ kind: 'move', index: i })}>
+                <button key={move.id} disabled={auto || intro} onClick={() => game.battleAction({ kind: 'move', index: i })}>
                   {move.name}
                   <span class="move-power">
                     {move.power} · {move.type}
                   </span>
                 </button>
               ))}
-            <button disabled={auto || balls <= 0} onClick={() => game.battleAction({ kind: 'ball' })}>
+            <button disabled={auto || intro || balls <= 0} onClick={() => game.battleAction({ kind: 'ball' })}>
               Throw Ball <span class="move-power">×{balls}</span>
             </button>
-            <button disabled={auto} onClick={() => game.battleAction({ kind: 'run' })}>
+            <button disabled={auto || intro} onClick={() => game.battleAction({ kind: 'run' })}>
               {resting ? 'Let it rest' : 'Run'}
             </button>
             <button class={auto ? 'auto-on' : ''} onClick={() => setAuto((a) => !a)}>
@@ -148,8 +247,9 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           </div>
         )}
 
-        {!battle.over && <p class="battle-hint">Fainting is never scary here — a fainted friend just takes a rest.</p>}
+        {!battle.over && <p class="battle-hint">Fainting is never scary here \u2014 a fainted friend just takes a rest.</p>}
       </div>
     </div>
   );
 }
+
