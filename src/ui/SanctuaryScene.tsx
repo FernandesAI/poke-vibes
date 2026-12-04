@@ -6,6 +6,7 @@ import {
   bobOffset,
   createAgent,
   gaitBob,
+  gaitFacing,
   gaitLegs,
   gaitSquash,
   gaitWaddle,
@@ -79,10 +80,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const py = Math.round(((agent.y + bob) / 100) * height);
         const tilt = walker ? gaitWaddle(agent) : 0;
         wrapper.style.transform = `translate(${px}px, ${py}px) rotate(${tilt.toFixed(2)}deg)`;
+        const breathe = agent.stepping && agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
         if (walker) {
-          const squash = gaitSquash(agent);
+          const facing = gaitFacing(agent);
+          const squash = gaitSquash(agent) * breathe;
           const widen = 1 + (1 - squash) * 0.5;
-          const bodyTf = `scale(${(agent.facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
+          const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
           img.style.transform = bodyTf;
           const legs = legsRef.current[i];
           if (legs) {
@@ -99,7 +102,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             spawnDust(container, px, Math.round((agent.y / 100) * height), Math.round(kick));
           }
         } else {
-          img.style.transform = `scaleX(${agent.facing})`;
+          img.style.transform = `scale(${agent.facing}, ${breathe.toFixed(3)})`;
         }
         wasStepping[i] = agent.stepping;
         wrapper.classList.toggle('napping', agent.mode === 'nap');

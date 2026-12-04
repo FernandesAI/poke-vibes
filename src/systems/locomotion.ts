@@ -60,6 +60,8 @@ export interface Agent {
   legDir: 1 | -1;
   swingD: number;
   stepsTaken: number;
+  turnT: number;
+  turnFrom: 1 | -1;
 }
 
 interface ProfileSpec {
@@ -93,6 +95,13 @@ export const WALK_FORWARD_LEAN = 2;
 export const WALK_WARMUP = 0.35;
 export const WALK_ARRIVE_RADIUS = 6;
 export const WALK_ARRIVE_MIN = 0.45;
+export const WALK_TURN_DURATION = 0.14;
+export const WALK_CURIOUS_CHANCE = 0.1;
+export const WALK_CURIOUS_MIN = 0.6;
+export const WALK_CURIOUS_MAX = 1.2;
+export const IDLE_GLANCE_RATE = 0.15;
+export const STROLL_CHANCE = 0.35;
+export const STROLL_SPAN = 30;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY = 20;
@@ -159,6 +168,8 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     legDir: 1,
     swingD: WALK_SWING_DURATION,
     stepsTaken: 0,
+    turnT: 0,
+    turnFrom: 1,
   };
 }
 
@@ -172,8 +183,20 @@ function beginNap(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
   agent.timer = 3 + rng() * 4;
 }
 
+function setFacing(agent: Agent, dir: 1 | -1): void {
+  if (dir === agent.facing) return;
+  agent.turnFrom = agent.facing;
+  agent.facing = dir;
+  agent.turnT = WALK_TURN_DURATION;
+}
+
 function startMove(agent: Agent, profile: LocomotionProfile, zones: SceneZones, rng: Rng): void {
-  agent.goal = pickGoal(profile, zones, rng);
+  if (profile === 'walker' && rng() < STROLL_CHANCE) {
+    const wanderY = zones.groundMinY + rng() * (zones.groundMaxY - zones.groundMinY);
+    agent.goal = groundPoint(zones, agent.x + (rng() - 0.5) * STROLL_SPAN, wanderY);
+  } else {
+    agent.goal = pickGoal(profile, zones, rng);
+  }
   if (profile === 'hopper') {
     agent.mode = 'hop-ground';
     agent.timer = HOP_PAUSE;
@@ -269,11 +292,15 @@ function stepWalk(
     agent.stepping = false;
     agent.vx = 0;
     agent.vy = 0;
-    agent.plantD = WALK_PLANT_MIN + rng() * (WALK_PLANT_MAX - WALK_PLANT_MIN);
+    if (rng() < WALK_CURIOUS_CHANCE) {
+      agent.plantD = WALK_CURIOUS_MIN + rng() * (WALK_CURIOUS_MAX - WALK_CURIOUS_MIN);
+    } else {
+      agent.plantD = WALK_PLANT_MIN + rng() * (WALK_PLANT_MAX - WALK_PLANT_MIN);
+    }
     agent.pauseT = agent.plantD;
     agent.legDir = agent.legDir === 1 ? -1 : 1;
     if (rng() < 0.2) {
-      agent.facing = agent.facing === 1 ? -1 : 1;
+      setFacing(agent, agent.facing === 1 ? -1 : 1);
     }
     return;
   }
@@ -295,8 +322,14 @@ function stepWalk(
   agent.y = p.y;
 
   if (Math.abs(agent.vx) > 0.2) {
-    agent.facing = agent.vx > 0 ? 1 : -1;
+    setFacing(agent, agent.vx > 0 ? 1 : -1);
   }
+}
+
+export function gaitFacing(agent: Agent): number {
+  if (agent.turnT <= 0) return agent.facing;
+  const progress = Math.min(1, 1 - agent.turnT / WALK_TURN_DURATION);
+  return agent.turnFrom * (1 - 2 * progress);
 }
 
 export function gaitBob(agent: Agent): number {
@@ -347,11 +380,15 @@ export function stepAgent(
   rng: Rng,
 ): void {
   agent.lastMode = agent.mode;
+  agent.turnT = Math.max(0, agent.turnT - dt);
   const spec = PROFILE_SPECS[profile];
 
   switch (agent.mode) {
     case 'idle':
       agent.timer -= dt;
+      if (rng() < IDLE_GLANCE_RATE * dt) {
+        setFacing(agent, agent.facing === 1 ? -1 : 1);
+      }
       if (agent.timer <= 0) {
         if (rng() < 0.35) {
           beginNap(agent, profile, rng);
