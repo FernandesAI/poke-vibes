@@ -6,6 +6,7 @@ import {
   bobOffset,
   createAgent,
   gaitBob,
+  gaitSquash,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
@@ -51,6 +52,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
 
+    const wasStepping: boolean[] = residents.map(() => false);
     let raf = 0;
     let last = performance.now();
 
@@ -67,11 +69,22 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const wrapper = wrappersRef.current[i];
         const img = spritesRef.current[i];
         if (!wrapper || !img) return;
-        const bob = view.profile === 'walker' ? gaitBob(agent) : bobOffset(view.profile, t);
-        const px = (agent.x / 100) * width;
-        const py = ((agent.y + bob) / 100) * height;
-        wrapper.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
-        img.style.transform = `scaleX(${agent.facing})`;
+        const walker = view.profile === 'walker';
+        const bob = walker ? gaitBob(agent) : bobOffset(view.profile, t);
+        const px = Math.round((agent.x / 100) * width);
+        const py = Math.round(((agent.y + bob) / 100) * height);
+        wrapper.style.transform = `translate(${px}px, ${py}px)`;
+        if (walker) {
+          const squash = gaitSquash(agent);
+          const widen = 1 + (1 - squash) * 0.5;
+          img.style.transform = `scale(${(agent.facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
+          if (wasStepping[i] && !agent.stepping && agent.mode === 'move') {
+            spawnDust(container, px, Math.round((agent.y / 100) * height));
+          }
+        } else {
+          img.style.transform = `scaleX(${agent.facing})`;
+        }
+        wasStepping[i] = agent.stepping;
         wrapper.classList.toggle('napping', agent.mode === 'nap');
         wrapper.classList.toggle('airborne', agent.mode === 'hop-air' || view.profile === 'flyer' || view.profile === 'floater');
       });
@@ -119,6 +132,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       ))}
     </div>
   );
+}
+
+function spawnDust(container: HTMLElement, px: number, py: number): void {
+  const dust = document.createElement('div');
+  dust.className = 'dust';
+  dust.style.left = `${px}px`;
+  dust.style.top = `${py}px`;
+  container.appendChild(dust);
+  window.setTimeout(() => dust.remove(), 600);
 }
 
 function Pond() {

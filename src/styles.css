@@ -425,3 +425,25 @@ button:hover {
 .away-card button {
   margin-top: 0.5rem;
 }
+
+.dust {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(216, 204, 180, 0.75);
+  pointer-events: none;
+  animation: dust-puff 0.5s ease-out forwards;
+}
+
+@keyframes dust-puff {
+  from {
+    opacity: 0.85;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-5px, -7px) scale(1.5);
+  }
+}

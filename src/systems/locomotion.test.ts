@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   createAgent,
   gaitBob,
+  gaitSquash,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
-  WALK_STEP_DURATION,
+  WALK_SWING_DURATION,
   bobOffset,
   type Agent,
   type LocomotionProfile,
@@ -142,27 +143,27 @@ describe('facing', () => {
 });
 
 describe('gait', () => {
-  it('takes step bursts separated by zero-velocity micro-pauses', () => {
+  it('plants more than it swings, with strictly zero velocity while planted', () => {
     const rng = mulberry32(13);
     const agent = createAgent('walker', SCENE_ZONES, rng);
-    let stepFrames = 0;
-    let pauseFrames = 0;
+    let swingFrames = 0;
+    let plantFrames = 0;
     for (let i = 0; i < 60 * 60; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
       if (agent.mode !== 'move') continue;
       if (agent.stepping) {
-        stepFrames++;
+        swingFrames++;
       } else {
-        pauseFrames++;
+        plantFrames++;
         expect(agent.vx).toBe(0);
         expect(agent.vy).toBe(0);
       }
     }
-    expect(stepFrames).toBeGreaterThan(0);
-    expect(pauseFrames).toBeGreaterThan(0);
+    expect(swingFrames).toBeGreaterThan(0);
+    expect(plantFrames).toBeGreaterThan(swingFrames);
   });
 
-  it('speed envelope starts below max, peaks mid-step, and fades', () => {
+  it('moves only during short swings and covers ground in pulses', () => {
     const rng = mulberry32(17);
     const agent = createAgent('walker', SCENE_ZONES, rng);
     agent.mode = 'move';
@@ -170,19 +171,22 @@ describe('gait', () => {
     agent.stepping = true;
     agent.stepT = 0;
     agent.pauseT = 0;
+    agent.stride = 1;
+    const startX = agent.x;
     const speeds: number[] = [];
-    for (let i = 0; i < Math.ceil(WALK_STEP_DURATION / DT); i++) {
+    for (let i = 0; i < Math.ceil(WALK_SWING_DURATION / DT); i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
       speeds.push(Math.hypot(agent.vx, agent.vy));
     }
-    const maxSpeed = 6;
-    expect(speeds[0]).toBeLessThan(maxSpeed * 0.5);
-    expect(Math.max(...speeds)).toBeGreaterThan(maxSpeed * 0.9);
-    expect(speeds[speeds.length - 1]).toBeLessThan(maxSpeed * 0.5);
+    const peak = 6 * 1.6;
+    expect(speeds[0]).toBeLessThan(peak * 0.75);
+    expect(Math.max(...speeds)).toBeGreaterThan(peak * 0.95);
     expect(agent.stepping).toBe(false);
+    expect(agent.vx).toBe(0);
+    expect(Math.abs(agent.x - startX)).toBeGreaterThan(1);
   });
 
-  it('gaitBob is zero outside an active step and dips mid-step', () => {
+  it('gaitBob lifts only mid-swing', () => {
     const rng = mulberry32(19);
     const agent = createAgent('walker', SCENE_ZONES, rng);
     agent.mode = 'idle';
@@ -194,8 +198,27 @@ describe('gait', () => {
     agent.stepping = true;
     agent.stepT = 0;
     expect(gaitBob(agent)).toBe(0);
-    agent.stepT = WALK_STEP_DURATION / 2;
-    expect(gaitBob(agent)).toBeCloseTo(-1.4, 5);
+    agent.stepT = WALK_SWING_DURATION / 2;
+    expect(gaitBob(agent)).toBeCloseTo(-1.6, 5);
+    agent.stepT = WALK_SWING_DURATION;
+    expect(gaitBob(agent)).toBe(0);
+  });
+
+  it('gaitSquash compresses on footfall then recovers', () => {
+    const rng = mulberry32(23);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = true;
+    expect(gaitSquash(agent)).toBe(1);
+    agent.stepping = false;
+    agent.plantD = 0.4;
+    agent.pauseT = 0.4;
+    expect(gaitSquash(agent)).toBeCloseTo(0.88, 5);
+    agent.pauseT = 0.31;
+    expect(gaitSquash(agent)).toBeCloseTo(0.97, 5);
+    agent.pauseT = 0.2;
+    expect(gaitSquash(agent)).toBe(1);
   });
 
   it('walker still arrives at goals while stepping', () => {

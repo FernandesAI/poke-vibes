@@ -55,6 +55,8 @@ export interface Agent {
   stepping: boolean;
   stepT: number;
   pauseT: number;
+  plantD: number;
+  stride: number;
 }
 
 interface ProfileSpec {
@@ -75,9 +77,11 @@ export const PROFILE_SPECS: Record<LocomotionProfile, ProfileSpec> = {
   swimmer: { maxSpeed: 3.2, maxForce: 5, idleMin: 2, idleMax: 6, arrivalRadius: 3, bobAmp: 0.5, bobPeriod: 2.8 },
 };
 
-export const WALK_STEP_DURATION = 0.9;
-export const WALK_PAUSE_MIN = 0.2;
-export const WALK_PAUSE_MAX = 0.55;
+export const WALK_SWING_DURATION = 0.3;
+export const WALK_SWING_BOOST = 1.6;
+export const WALK_PLANT_MIN = 0.25;
+export const WALK_PLANT_MAX = 0.5;
+export const WALK_PLANT_SQUASH = 0.12;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY = 20;
@@ -139,6 +143,8 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     stepping: false,
     stepT: 0,
     pauseT: 0,
+    plantD: 0,
+    stride: 1,
   };
 }
 
@@ -168,6 +174,7 @@ function arrive(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
   agent.vy = 0;
   agent.stepping = false;
   agent.stepT = 0;
+  agent.pauseT = 0;
   agent.timer = PROFILE_SPECS[profile].idleMin + rng() * (PROFILE_SPECS[profile].idleMax - PROFILE_SPECS[profile].idleMin);
   agent.mode = 'idle';
 }
@@ -184,7 +191,7 @@ function steer(agent: Agent, profile: LocomotionProfile, zones: SceneZones, dt: 
     return;
   }
   if (profile === 'walker') {
-    stepWalk(agent, goal, spec.maxSpeed, zones, dist, dt, rng);
+    stepWalk(agent, goal, spec.maxSpeed, zones, dt, rng);
     return;
   }
 
@@ -224,7 +231,6 @@ function stepWalk(
   goal: { x: number; y: number },
   maxSpeed: number,
   zones: SceneZones,
-  distToGoal: number,
   dt: number,
   rng: Rng,
 ): void {
@@ -235,16 +241,29 @@ function stepWalk(
     if (agent.pauseT <= 0) {
       agent.stepping = true;
       agent.stepT = 0;
+      agent.stride = 0.85 + rng() * 0.3;
     }
     return;
   }
 
   agent.stepT += dt;
-  const progress = Math.min(1, agent.stepT / WALK_STEP_DURATION);
-  const envelope = 0.35 + 0.65 * Math.sin(Math.PI * progress);
+  if (agent.stepT >= WALK_SWING_DURATION) {
+    agent.stepping = false;
+    agent.vx = 0;
+    agent.vy = 0;
+    agent.plantD = WALK_PLANT_MIN + rng() * (WALK_PLANT_MAX - WALK_PLANT_MIN);
+    agent.pauseT = agent.plantD;
+    if (rng() < 0.2) {
+      agent.facing = agent.facing === 1 ? -1 : 1;
+    }
+    return;
+  }
+
+  const progress = agent.stepT / WALK_SWING_DURATION;
+  const envelope = 0.5 + 0.5 * Math.sin(Math.PI * progress);
   const baseDir = Math.atan2(goal.y - agent.y, goal.x - agent.x);
-  const sway = Math.sin(agent.stepT * 3.1) * 0.22;
-  const speed = maxSpeed * envelope;
+  const sway = Math.sin(agent.stepT * 3.1) * 0.18;
+  const speed = maxSpeed * WALK_SWING_BOOST * envelope * agent.stride;
   agent.vx = Math.cos(baseDir + sway) * speed;
   agent.vy = Math.sin(baseDir + sway) * speed;
   agent.x += agent.vx * dt;
@@ -257,23 +276,20 @@ function stepWalk(
   if (Math.abs(agent.vx) > 0.2) {
     agent.facing = agent.vx > 0 ? 1 : -1;
   }
-
-  if (progress >= 1 && distToGoal > 0) {
-    agent.stepping = false;
-    agent.vx = 0;
-    agent.vy = 0;
-    agent.pauseT = WALK_PAUSE_MIN + rng() * (WALK_PAUSE_MAX - WALK_PAUSE_MIN);
-    if (rng() < 0.2) {
-      agent.facing = agent.facing === 1 ? -1 : 1;
-    }
-  }
 }
 
 export function gaitBob(agent: Agent): number {
   if (agent.mode !== 'move' || !agent.stepping) return 0;
-  const progress = Math.min(1, agent.stepT / WALK_STEP_DURATION);
-  const bob = -Math.sin(Math.PI * progress) * 1.4;
-  return bob === 0 ? 0 : bob;
+  const progress = agent.stepT / WALK_SWING_DURATION;
+  if (progress <= 0 || progress >= 1) return 0;
+  return -Math.sin(Math.PI * progress) * 1.6;
+}
+
+export function gaitSquash(agent: Agent): number {
+  if (agent.mode !== 'move' || agent.stepping) return 1;
+  const since = agent.plantD - agent.pauseT;
+  if (since >= WALK_PLANT_SQUASH) return 1;
+  return 1 - 0.12 * (1 - since / WALK_PLANT_SQUASH);
 }
 
 export function stepAgent(
