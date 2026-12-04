@@ -5,6 +5,7 @@ import { locomotionOf, speciesName } from '../data/pokedex';
 import {
   bobOffset,
   createAgent,
+  gaitBob,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
@@ -66,7 +67,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const wrapper = wrappersRef.current[i];
         const img = spritesRef.current[i];
         if (!wrapper || !img) return;
-        const bob = bobOffset(view.profile, t);
+        const bob = view.profile === 'walker' ? gaitBob(agent) : bobOffset(view.profile, t);
         const px = (agent.x / 100) * width;
         const py = ((agent.y + bob) / 100) * height;
         wrapper.style.transform = `translate(${px.toFixed(1)}px, ${py.toFixed(1)}px)`;
