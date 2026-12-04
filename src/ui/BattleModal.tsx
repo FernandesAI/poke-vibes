@@ -15,7 +15,7 @@ import {
   type ImpactEffect,
 } from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
-import { battleSpriteScale } from '../data/pokedex';
+import { battleSpriteScale, locomotionOf } from '../data/pokedex';
 
 const FOE_BASE = 120;
 const ALLY_BASE = 136;
@@ -82,14 +82,18 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
 
 function BattleSprite({ combatant, ally, resting }: { combatant: BattleCombatant; ally: boolean; resting: boolean }) {
   const { size, plate, platform } = spriteSizes(combatant.speciesId, ally);
+  const flyer = locomotionOf(combatant.speciesId) === 'flyer';
+  const img = (
+    <img
+      src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
+      alt={combatant.name}
+      class={`${combatant.shiny ? 'shiny' : ''} ${resting ? 'resting-fade' : ''}`}
+      style={{ width: `${size}px`, height: `${size}px` }}
+    />
+  );
   return (
     <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`} style={plate}>
-      <img
-        src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
-        alt={combatant.name}
-        class={`${combatant.shiny ? 'shiny' : ''} ${resting ? 'resting-fade' : ''}`}
-        style={{ width: `${size}px`, height: `${size}px` }}
-      />
+      {flyer ? <span class="flap-layer" aria-hidden="true">{img}</span> : img}
       <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
   );

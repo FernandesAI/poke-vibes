@@ -925,6 +925,35 @@ button:hover {
   image-rendering: pixelated;
 }
 
+.flap-layer {
+  display: block;
+  animation: wing-flap 0.72s ease-in-out infinite;
+  transform-origin: 50% 55%;
+  will-change: transform;
+}
+
+@keyframes wing-flap {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1) skewX(0deg);
+  }
+  15% {
+    transform: translateY(-2.5px) scaleX(1.045) skewX(-2.5deg);
+  }
+  30% {
+    transform: translateY(-0.5px) scaleX(0.955) skewX(2deg);
+  }
+  45% {
+    transform: translateY(-2.5px) scaleX(1.04) skewX(-2deg);
+  }
+  60% {
+    transform: translateY(-0.5px) scaleX(0.96) skewX(1.5deg);
+  }
+  80% {
+    transform: translateY(-1px) scaleX(0.99) skewX(0.5deg);
+  }
+}
+
 .battle-plate.foe-plate img {
   width: 120px;
   height: 120px;
