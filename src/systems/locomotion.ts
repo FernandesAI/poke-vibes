@@ -58,6 +58,9 @@ export interface Agent {
   legDir: 1 | -1;
   turnT: number;
   turnFrom: 1 | -1;
+  profile: LocomotionProfile;
+  stride: number;
+  strideAcc: number;
 }
 
 interface ProfileSpec {
@@ -78,7 +81,10 @@ export const PROFILE_SPECS: Record<LocomotionProfile, ProfileSpec> = {
   swimmer: { maxSpeed: 3.2, maxForce: 5, idleMin: 2, idleMax: 6, arrivalRadius: 3, bobAmp: 0.5, bobPeriod: 2.8 },
 };
 
-export const WALK_STEP_PERIOD = 0.38;
+export const WALK_MIN_STEP_PERIOD = 0.18;
+export const WALK_STRIDE = 2.4;
+export const SWIM_STRIDE = 2;
+export const SWIM_BOB = 0.55;
 export const WALK_LEG_SLIDE = 2;
 export const WALK_LEG_SKEW = 4;
 export const WALK_BODY_NUDGE = 1.2;
@@ -158,6 +164,9 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     legDir: 1,
     turnT: 0,
     turnFrom: 1,
+    profile,
+    stride: profile === 'swimmer' ? SWIM_STRIDE : WALK_STRIDE,
+    strideAcc: 0,
   };
 }
 
@@ -200,6 +209,7 @@ function arrive(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
   agent.stepping = false;
   agent.stepT = 0;
   agent.pauseT = 0;
+  agent.strideAcc = 0;
   agent.timer = PROFILE_SPECS[profile].idleMin + rng() * (PROFILE_SPECS[profile].idleMax - PROFILE_SPECS[profile].idleMin);
   agent.mode = 'idle';
 }
@@ -237,6 +247,13 @@ function steer(agent: Agent, profile: LocomotionProfile, zones: SceneZones, dt: 
     const p = pondPoint(zones, agent.x, agent.y);
     agent.x = p.x;
     agent.y = p.y;
+    agent.stepT += dt;
+    agent.strideAcc += Math.hypot(agent.vx, agent.vy) * dt;
+    if (agent.strideAcc >= agent.stride && agent.stepT >= WALK_MIN_STEP_PERIOD) {
+      agent.strideAcc = 0;
+      agent.stepT = 0;
+      agent.legDir = agent.legDir === 1 ? -1 : 1;
+    }
   } else if (profile === 'flyer' || profile === 'floater') {
     agent.x = clamp(agent.x, zones.minX, zones.maxX);
     agent.y = clamp(agent.y, zones.skyMinY - 2, zones.skyMaxY + 14);
@@ -271,13 +288,26 @@ function stepWalk(
     if (agent.pauseT <= 0) {
       agent.stepping = true;
       agent.stepT = 0;
+      agent.strideAcc = 0;
     }
     return;
   }
 
   agent.stepT += dt;
-  if (agent.stepT >= WALK_STEP_PERIOD) {
-    agent.stepT -= WALK_STEP_PERIOD;
+
+  const dx = goal.x - agent.x;
+  const dy = goal.y - agent.y;
+  const dist = Math.hypot(dx, dy);
+  const settle = Math.min(1, Math.max(WALK_SETTLE_MIN, dist / WALK_SETTLE_RADIUS));
+  const speed = maxSpeed * settle;
+  agent.vx = (dx / dist) * speed;
+  agent.vy = (dy / dist) * speed;
+  agent.x += agent.vx * dt;
+  agent.y += agent.vy * dt;
+  agent.strideAcc += speed * dt;
+  if (agent.strideAcc >= agent.stride && agent.stepT >= WALK_MIN_STEP_PERIOD) {
+    agent.strideAcc = 0;
+    agent.stepT = 0;
     agent.legDir = agent.legDir === 1 ? -1 : 1;
     if (rng() < WALK_CURIOUS_CHANCE) {
       agent.stepping = false;
@@ -290,16 +320,6 @@ function stepWalk(
       return;
     }
   }
-
-  const dx = goal.x - agent.x;
-  const dy = goal.y - agent.y;
-  const dist = Math.hypot(dx, dy);
-  const settle = Math.min(1, Math.max(WALK_SETTLE_MIN, dist / WALK_SETTLE_RADIUS));
-  const speed = maxSpeed * settle;
-  agent.vx = (dx / dist) * speed;
-  agent.vy = (dy / dist) * speed;
-  agent.x += agent.vx * dt;
-  agent.y += agent.vy * dt;
 
   const p = groundPoint(zones, agent.x, agent.y);
   agent.x = p.x;
@@ -317,21 +337,28 @@ export function gaitFacing(agent: Agent): number {
   return (progress < 0.5 ? agent.turnFrom : agent.facing) * narrow;
 }
 
+function stridePhase(agent: Agent): number {
+  return Math.min(1, agent.strideAcc / Math.max(0.001, agent.stride));
+}
+
 export function gaitBob(agent: Agent): number {
+  if (agent.profile === 'swimmer') {
+    if (agent.mode !== 'move') return 0;
+    return SWIM_BOB * Math.sin(2 * Math.PI * stridePhase(agent));
+  }
   if (agent.mode !== 'move' || !agent.stepping) return 0;
-  const phase = (agent.stepT % WALK_STEP_PERIOD) / WALK_STEP_PERIOD;
-  return WALK_BOB * (1 - Math.sin(Math.PI * phase));
+  return WALK_BOB * (1 - Math.sin(Math.PI * stridePhase(agent)));
 }
 
 export function gaitSquash(agent: Agent): number {
   if (agent.mode !== 'move' || !agent.stepping) return 1;
-  const phase = (agent.stepT % WALK_STEP_PERIOD) / WALK_STEP_PERIOD;
+  const phase = stridePhase(agent);
   const toStep = Math.min(phase, 1 - phase);
   return 1 - WALK_STEP_SQUASH * Math.max(0, 1 - toStep / 0.1);
 }
 
 export function gaitLegs(agent: Agent): { legsX: number; bodyX: number; skew: number } {
-  if (agent.mode !== 'move' || !agent.stepping) return { legsX: 0, bodyX: 0, skew: 0 };
+  if (agent.mode !== 'move' || (agent.profile === 'walker' && !agent.stepping)) return { legsX: 0, bodyX: 0, skew: 0 };
   return {
     legsX: agent.legDir * WALK_LEG_SLIDE,
     bodyX: -agent.legDir * WALK_BODY_NUDGE,
