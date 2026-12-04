@@ -2,6 +2,7 @@ import { useRef, useState } from 'preact/hooks';
 import { game } from '../game';
 import { DEV_MODE } from '../dev';
 import { DEV_BALL_GRANT, DEV_DOLLAR_GRANT } from '../systems/dev';
+import { DEFAULT_SHINY_RATE, getShinyRate } from '../systems/shiny';
 import { speciesName } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 
@@ -16,6 +17,7 @@ export function DevPanel({ save }: { save: SaveData }) {
   const [addLevel, setAddLevel] = useState('5');
   const [addShiny, setAddShiny] = useState(false);
   const [levelTarget, setLevelTarget] = useState('50');
+  const [shinyRate, setShinyRate] = useState(String(Math.round(getShinyRate() * 100)));
   const [notice, setNotice] = useState('');
 
   if (!DEV_MODE) return null;
@@ -153,6 +155,28 @@ export function DevPanel({ save }: { save: SaveData }) {
             aria-label="Level target"
           />
           <button onClick={() => game.devLevelAllTo(Number(levelTarget))}>Set</button>
+        </div>
+      </div>
+      <div class="dev-section">
+        <label>Shiny rate: {shinyRate}%</label>
+        <div class="dev-row">
+          <input
+            class="dev-range"
+            type="range"
+            min="0"
+            max="100"
+            step="1"
+            value={shinyRate}
+            onInput={(e) => {
+              const pct = (e.target as HTMLInputElement).value;
+              setShinyRate(pct);
+              game.devSetShinyRate(Number(pct));
+            }}
+            aria-label="Shiny rate percent"
+          />
+          <button onClick={() => { setShinyRate(String(Math.round(DEFAULT_SHINY_RATE * 100))); game.devSetShinyRate(Math.round(DEFAULT_SHINY_RATE * 100)); }}>
+            1%
+          </button>
         </div>
       </div>
       {notice && <p class="dev-notice">{notice}</p>}

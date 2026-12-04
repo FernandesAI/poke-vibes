@@ -1851,3 +1851,9 @@ button:hover {
   background: radial-gradient(circle, #fff 0 40%, var(--proj-color) 70%, transparent 90%);
   box-shadow: 0 0 8px 2px var(--proj-color);
 }
+
+.dev-range {
+  flex: 1;
+  min-width: 90px;
+  accent-color: #e5484d;
+}

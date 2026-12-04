@@ -9,6 +9,7 @@ import { ALOLA_BASE_STATS } from '../data/alola';
 import { GALAR_BASE_STATS } from '../data/galar';
 import { PALDEA_BASE_STATS } from '../data/paldea';
 import { mulberry32, type Rng } from './locomotion';
+import { rollShiny } from './shiny';
 
 export type PokemonType =
   | 'normal'
@@ -612,7 +613,7 @@ export function makeWildEncounter(playerLevel: number, rng: Rng): BattleCombatan
   const ids = Object.keys(SPECIES_SEED).map(Number);
   const speciesId = ids[Math.floor(rng() * ids.length)] ?? 1;
   const level = Math.max(2, Math.min(12, playerLevel + Math.floor(rng() * 4) - 1));
-  const shiny = rng() < 0.01;
+  const shiny = rollShiny(rng);
   return makeCombatant(speciesId, level, shiny);
 }
 
