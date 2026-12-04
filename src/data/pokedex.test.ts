@@ -101,12 +101,12 @@ describe('johto dex completion', () => {
     expect(speciesName(242)).toBe('Blissey');
   });
 
-  it('keeps the gen-3 flavor mapping for johto types', () => {
+  it('keeps canonical typing for johto', () => {
     expect(SPECIES_SEED[197]?.types).toEqual(['dark']);
     expect(SPECIES_SEED[248]?.types).toEqual(['rock', 'dark']);
-    expect(SPECIES_SEED[208]?.types).toEqual(['ground']);
-    expect(SPECIES_SEED[209]?.types).toEqual(['normal']);
-    expect(SPECIES_SEED[227]?.types).toEqual(['flying']);
+    expect(SPECIES_SEED[208]?.types).toEqual(['steel', 'ground']);
+    expect(SPECIES_SEED[209]?.types).toEqual(['fairy']);
+    expect(SPECIES_SEED[227]?.types).toEqual(['steel', 'flying']);
   });
 
   it('gives johto evolutions level gates and locomotion', () => {
@@ -134,11 +134,11 @@ describe('hoenn dex completion', () => {
     expect(speciesName(302)).toBe('Sableye');
   });
 
-  it('keeps the gen-3 flavor mapping for hoenn types', () => {
+  it('keeps canonical typing for hoenn', () => {
     expect(SPECIES_SEED[359]?.types).toEqual(['dark']);
-    expect(SPECIES_SEED[376]?.types).toEqual(['psychic']);
-    expect(SPECIES_SEED[306]?.types).toEqual(['rock']);
-    expect(SPECIES_SEED[303]?.types).toEqual(['normal']);
+    expect(SPECIES_SEED[376]?.types).toEqual(['steel', 'psychic']);
+    expect(SPECIES_SEED[306]?.types).toEqual(['steel', 'rock']);
+    expect(SPECIES_SEED[303]?.types).toEqual(['steel', 'fairy']);
   });
 
   it('gives hoenn evolutions level gates and locomotion', () => {
@@ -165,9 +165,9 @@ describe('sinnoh dex completion', () => {
     expect(speciesName(439)).toBe('Mime Jr.');
   });
 
-  it('keeps the gen-3 flavor mapping for sinnoh types', () => {
+  it('keeps canonical typing for sinnoh', () => {
     expect(SPECIES_SEED[461]?.types).toEqual(['dark', 'ice']);
-    expect(SPECIES_SEED[462]?.types).toEqual(['electric']);
+    expect(SPECIES_SEED[462]?.types).toEqual(['electric', 'steel']);
     expect(SPECIES_SEED[479]?.types).toEqual(['electric', 'ghost']);
     expect(SPECIES_SEED[413]?.types).toEqual(['bug', 'grass']);
   });
@@ -197,9 +197,9 @@ describe('unova dex completion', () => {
     expect(speciesName(500)).toBe('Emboar');
   });
 
-  it('keeps the gen-3 flavor mapping for unova types', () => {
+  it('keeps canonical typing for unova', () => {
     expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
-    expect(SPECIES_SEED[589]?.types).toEqual(['bug']);
+    expect(SPECIES_SEED[589]?.types).toEqual(['bug', 'steel']);
     expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
     expect(SPECIES_SEED[689]).toBeUndefined();
   });

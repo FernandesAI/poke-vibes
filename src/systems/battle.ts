@@ -22,7 +22,9 @@ export type PokemonType =
   | 'rock'
   | 'ghost'
   | 'dragon'
-  | 'dark';
+  | 'dark'
+  | 'steel'
+  | 'fairy';
 
 export interface BattleMove {
   id: string;
@@ -165,27 +167,31 @@ const TYPE_MOVES: Record<string, BattleMove> = {
   ghost: { id: 'lick', name: 'Lick', power: 30, type: 'ghost', accuracy: 100 },
   dragon: { id: 'dragon-breath', name: 'Dragon Breath', power: 60, type: 'dragon', accuracy: 100 },
   dark: { id: 'bite', name: 'Bite', power: 60, type: 'dark', accuracy: 100 },
+  steel: { id: 'metal-claw', name: 'Metal Claw', power: 50, type: 'steel', accuracy: 95 },
+  fairy: { id: 'fairy-wind', name: 'Fairy Wind', power: 40, type: 'fairy', accuracy: 100 },
 };
 
 const TACKLE: BattleMove = { id: 'tackle', name: 'Tackle', power: 40, type: 'normal', accuracy: 100 };
 
 const EFFECTIVENESS: Record<PokemonType, Partial<Record<PokemonType, number>>> = {
   normal: { rock: 0.5, ghost: 0 },
-  fire: { grass: 2, ice: 2, bug: 2, water: 0.5, fire: 0.5, rock: 0.5, dragon: 0.5 },
+  fire: { grass: 2, ice: 2, bug: 2, water: 0.5, fire: 0.5, rock: 0.5, dragon: 0.5, steel: 2, fairy: 0.5 },
   water: { fire: 2, ground: 2, rock: 2, water: 0.5, grass: 0.5, dragon: 0.5 },
   grass: { water: 2, ground: 2, rock: 2, fire: 0.5, grass: 0.5, poison: 0.5, flying: 0.5, bug: 0.5, dragon: 0.5 },
   electric: { water: 2, flying: 2, grass: 0.5, electric: 0.5, ground: 0, dragon: 0.5 },
-  ice: { grass: 2, ground: 2, flying: 2, dragon: 2, fire: 0.5, water: 0.5, ice: 0.5, rock: 0.5 },
-  fighting: { normal: 2, rock: 2, ice: 2, poison: 0.5, flying: 0.5, psychic: 0.5, bug: 0.5, ghost: 0, dark: 2 },
-  poison: { grass: 2, poison: 0.5, ground: 0.5, rock: 0.5, ghost: 0.5 },
-  ground: { fire: 2, electric: 2, rock: 2, poison: 2, grass: 0.5, bug: 0.5, flying: 0 },
+  ice: { grass: 2, ground: 2, flying: 2, dragon: 2, fire: 0.5, water: 0.5, ice: 0.5, rock: 0.5, steel: 0.5 },
+  fighting: { normal: 2, rock: 2, ice: 2, poison: 0.5, flying: 0.5, psychic: 0.5, bug: 0.5, ghost: 0, dark: 2, steel: 2, fairy: 0.5 },
+  poison: { grass: 2, poison: 0.5, ground: 0.5, rock: 0.5, ghost: 0.5, fairy: 2 },
+  ground: { fire: 2, electric: 2, rock: 2, poison: 2, grass: 0.5, bug: 0.5, flying: 0, steel: 2 },
   flying: { grass: 2, fighting: 2, bug: 2, electric: 0.5, rock: 0.5 },
   psychic: { fighting: 2, poison: 2, psychic: 0.5, dark: 0.5 },
-  bug: { grass: 2, psychic: 2, fire: 0.5, fighting: 0.5, poison: 0.5, flying: 0.5, ghost: 0.5, dark: 2 },
-  rock: { fire: 2, ice: 2, flying: 2, bug: 2, fighting: 0.5, ground: 0.5 },
+  bug: { grass: 2, psychic: 2, fire: 0.5, fighting: 0.5, poison: 0.5, flying: 0.5, ghost: 0.5, dark: 2, fairy: 0.5, steel: 0.5 },
+  rock: { fire: 2, ice: 2, flying: 2, bug: 2, fighting: 0.5, ground: 0.5, steel: 0.5 },
   ghost: { ghost: 2, psychic: 2, normal: 0, dark: 0.5 },
-  dragon: { dragon: 2 },
-  dark: { ghost: 2, psychic: 2, fighting: 0.5, dark: 0.5 },
+  dragon: { dragon: 2, fairy: 0 },
+  dark: { ghost: 2, psychic: 2, fighting: 0.5, dark: 0.5, fairy: 0.5 },
+  steel: { ice: 2, rock: 2, fairy: 2, fire: 0.5, water: 0.5, electric: 0.5, steel: 0.5 },
+  fairy: { fighting: 2, dragon: 2, dark: 2, poison: 0.5, fire: 0.5, steel: 0.5 },
 };
 
 export const CATCH_HP_WEIGHT = 0.7;

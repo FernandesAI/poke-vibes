@@ -76,6 +76,19 @@ describe('moveEffectiveness', () => {
     expect(moveEffectiveness('ghost', ['dark'])).toBe(0.5);
     expect(moveEffectiveness('dark', ['dark'])).toBe(0.5);
   });
+
+  it('resolves steel and fairy matchups from gen 6 onward', () => {
+    expect(moveEffectiveness('fairy', ['dragon'])).toBe(2);
+    expect(moveEffectiveness('fairy', ['fighting'])).toBe(2);
+    expect(moveEffectiveness('fairy', ['dark'])).toBe(2);
+    expect(moveEffectiveness('dragon', ['fairy'])).toBe(0);
+    expect(moveEffectiveness('poison', ['fairy'])).toBe(2);
+    expect(moveEffectiveness('steel', ['fairy'])).toBe(2);
+    expect(moveEffectiveness('steel', ['ice', 'rock'])).toBe(4);
+    expect(moveEffectiveness('fire', ['steel'])).toBe(2);
+    expect(moveEffectiveness('fighting', ['steel'])).toBe(2);
+    expect(moveEffectiveness('fairy', ['steel'])).toBe(0.5);
+  });
 });
 
 describe('playerTurn', () => {
