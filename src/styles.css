@@ -172,6 +172,20 @@ button:hover {
   image-rendering: pixelated;
 }
 
+.resident.profile-walker img.body-layer {
+  display: block;
+  margin: 0 auto;
+  clip-path: inset(0 0 32% 0);
+}
+
+.resident.profile-walker img.leg-layer {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -28px;
+  clip-path: inset(64% 0 0 0);
+}
+
 .resident.airborne img {
   animation: none;
   filter: drop-shadow(0 7px 5px rgba(10, 14, 24, 0.3));
