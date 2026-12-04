@@ -759,3 +759,16 @@ button:hover {
   font-size: 0.72rem;
   color: #6b7690;
 }
+
+.zoom-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 6;
+  background: rgba(20, 26, 40, 0.8);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  pointer-events: none;
+}

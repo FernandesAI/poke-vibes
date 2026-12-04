@@ -7,3 +7,7 @@ export function stepZoom(current: number, deltaY: number): number {
   const next = Math.round((current + direction * ZOOM_STEP) * 10) / 10;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, next));
 }
+
+export function zoomLabel(zoom: number): string {
+  return `×${zoom.toFixed(1)}`;
+}
