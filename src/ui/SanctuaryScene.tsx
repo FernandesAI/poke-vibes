@@ -13,6 +13,7 @@ import {
   gaitLegs,
   gaitSquash,
   mulberry32,
+  hopperStretch,
   PROFILE_SPECS,
   SCENE_ZONES,
   stepAgent,
@@ -285,7 +286,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const tilt = paddle ? ` skewX(${(paddle.skew * 0.45).toFixed(2)}deg)` : '';
         const bank = profile === 'flyer' ? gaitBank(rt.agent) : 0;
         const bankTf = bank ? ` rotate(${bank.toFixed(2)}deg)` : '';
-        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap).toFixed(3)})${tilt}${bankTf}`;
+        const stretch = profile === 'hopper' ? hopperStretch(rt.agent) : 1;
+        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch).toFixed(3)})${tilt}${bankTf}`;
         if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }
