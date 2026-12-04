@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPECIES_SEED, locomotionOf, speciesName } from './pokedex';
+import { SPECIES_SEED, SPRITE_SCALE, locomotionOf, speciesName, spriteScale } from './pokedex';
 import { BASE_STATS } from '../systems/battle';
 
 describe('species seed integrity', () => {
@@ -15,6 +15,13 @@ describe('species seed integrity', () => {
     for (const id of Object.keys(SPECIES_SEED).map(Number)) {
       expect(BASE_STATS[id], `${speciesName(id)} is missing BASE_STATS`).toBeDefined();
     }
+  });
+
+  it('gives every species an explicit sprite scale', () => {
+    for (const id of Object.keys(SPECIES_SEED).map(Number)) {
+      expect(SPRITE_SCALE[id], `${speciesName(id)} is missing SPRITE_SCALE`).toBeDefined();
+    }
+    expect(spriteScale(999)).toBe(1);
   });
 
   it('includes the full Voltorb line', () => {

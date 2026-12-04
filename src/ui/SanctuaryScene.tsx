@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SaveData } from '../save/save';
 import { spriteUrls } from '../sprites/registry';
-import { locomotionOf, speciesName } from '../data/pokedex';
+import { locomotionOf, speciesName, spriteScale } from '../data/pokedex';
 import { game } from '../game';
 import {
   bobOffset,
@@ -255,7 +255,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const bob = walker ? gaitBob(rt.agent) : bobOffset(profile, t);
       const px = Math.round((rt.agent.x / 100) * width);
       const py = Math.round(((rt.agent.y + bob) / 100) * height);
-      wrapper.style.transform = `translate(${px}px, ${py}px)`;
+      const scale = spriteScale(speciesId);
+      wrapper.style.transform = `translate(${px}px, ${py}px) scale(${scale.toFixed(3)})`;
       const breathe = rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
       const content = contentRef.current;
       if (walker) {
