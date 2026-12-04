@@ -11,6 +11,34 @@ export interface BattleMove {
   priority?: number;
   highCrit?: boolean;
   statusInflict?: BattleStatus;
+  accuracy?: number;
+  targetStages?: Partial<StatStages>;
+}
+
+export interface StatStages {
+  attack: number;
+  defense: number;
+  speed: number;
+  accuracy: number;
+  evasion: number;
+}
+
+export const MAX_STAGE = 6;
+export const MIN_STAGE = -6;
+
+export function statStageMultiplier(stage: number): number {
+  const n = Math.max(MIN_STAGE, Math.min(MAX_STAGE, stage));
+  return n >= 0 ? (2 + n) / 2 : 2 / (2 - n);
+}
+
+export function accuracyStageMultiplier(stage: number): number {
+  const n = Math.max(MIN_STAGE, Math.min(MAX_STAGE, stage));
+  return n >= 0 ? (3 + n) / 3 : 3 / (3 - n);
+}
+
+export function evasionStageMultiplier(stage: number): number {
+  const n = Math.max(MIN_STAGE, Math.min(MAX_STAGE, stage));
+  return n >= 0 ? 3 / (3 + n) : (3 - n) / 3;
 }
 
 export interface BattleCombatant {
@@ -26,6 +54,7 @@ export interface BattleCombatant {
   moves: BattleMove[];
   shiny: boolean;
   status: BattleStatus | null;
+  stages: StatStages;
 }
 
 export type BattleStatus = 'paralysis' | 'burn' | 'poison';
@@ -86,18 +115,18 @@ export const BASE_STATS: Record<number, { hp: number; attack: number; defense: n
 };
 
 const TYPE_MOVES: Record<string, BattleMove> = {
-  grass: { id: 'vine-whip', name: 'Vine Whip', power: 45, type: 'grass' },
-  fire: { id: 'ember', name: 'Ember', power: 40, type: 'fire', statusInflict: 'burn' },
-  water: { id: 'water-gun', name: 'Water Gun', power: 40, type: 'water' },
-  electric: { id: 'thundershock', name: 'Thunder Shock', power: 40, type: 'electric', statusInflict: 'paralysis' },
-  poison: { id: 'acid', name: 'Acid', power: 40, type: 'poison', statusInflict: 'poison' },
-  flying: { id: 'gust', name: 'Gust', power: 40, type: 'flying' },
+  grass: { id: 'vine-whip', name: 'Vine Whip', power: 45, type: 'grass', accuracy: 100 },
+  fire: { id: 'ember', name: 'Ember', power: 40, type: 'fire', statusInflict: 'burn', accuracy: 100 },
+  water: { id: 'water-gun', name: 'Water Gun', power: 40, type: 'water', accuracy: 100 },
+  electric: { id: 'thundershock', name: 'Thunder Shock', power: 40, type: 'electric', statusInflict: 'paralysis', accuracy: 100 },
+  poison: { id: 'acid', name: 'Acid', power: 40, type: 'poison', statusInflict: 'poison', accuracy: 100 },
+  flying: { id: 'gust', name: 'Gust', power: 40, type: 'flying', accuracy: 100 },
   fighting: { id: 'karate-chop', name: 'Karate Chop', power: 50, type: 'fighting', highCrit: true },
-  ground: { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground' },
-  normal: { id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal', priority: 1 },
+  ground: { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground', accuracy: 100, targetStages: { accuracy: -1 } },
+  normal: { id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal', priority: 1, accuracy: 100 },
 };
 
-const TACKLE: BattleMove = { id: 'tackle', name: 'Tackle', power: 40, type: 'normal' };
+const TACKLE: BattleMove = { id: 'tackle', name: 'Tackle', power: 40, type: 'normal', accuracy: 100 };
 
 const EFFECTIVENESS: Partial<Record<PokemonType, Partial<Record<PokemonType, number>>>> = {
   fire: { grass: 2, water: 0.5, fire: 0.5 },
@@ -138,7 +167,22 @@ function effectivenessLabel(eff: number): string | null {
 }
 
 export function effectiveSpeed(combatant: BattleCombatant): number {
-  return combatant.status === 'paralysis' ? Math.floor(combatant.speed / 2) : combatant.speed;
+  const staged = Math.floor(combatant.speed * statStageMultiplier(combatant.stages.speed));
+  return combatant.status === 'paralysis' ? Math.max(1, Math.floor(staged / 2)) : staged;
+}
+
+export function effectiveAttack(combatant: BattleCombatant): number {
+  const staged = Math.max(1, Math.floor(combatant.attack * statStageMultiplier(combatant.stages.attack)));
+  return combatant.status === 'burn' ? Math.max(1, Math.floor(staged / 2)) : staged;
+}
+
+export function effectiveDefense(combatant: BattleCombatant): number {
+  return Math.max(1, Math.floor(combatant.defense * statStageMultiplier(combatant.stages.defense)));
+}
+
+export function hitChance(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove): number | null {
+  if (move.accuracy === undefined) return null;
+  return Math.min(1, (move.accuracy / 100) * accuracyStageMultiplier(attacker.stages.accuracy) * evasionStageMultiplier(defender.stages.evasion));
 }
 
 export function canReceiveStatus(combatant: BattleCombatant, status: BattleStatus): boolean {
@@ -183,6 +227,7 @@ export function makeCombatant(speciesId: number, level: number, shiny = false, n
     moves: movesFor(types.length > 0 ? types : ['normal']),
     shiny,
     status: null,
+    stages: { attack: 0, defense: 0, speed: 0, accuracy: 0, evasion: 0 },
   };
 }
 
@@ -207,8 +252,8 @@ export function beginBattle(player: BattleCombatant, wild: BattleCombatant): Bat
 function clone(state: BattleState): BattleState {
   return {
     ...state,
-    player: { ...state.player },
-    wild: { ...state.wild },
+    player: { ...state.player, stages: { ...state.player.stages } },
+    wild: { ...state.wild, stages: { ...state.wild.stages } },
     log: [...state.log],
   };
 }
@@ -223,8 +268,7 @@ function computeDamage(attacker: BattleCombatant, defender: BattleCombatant, mov
   const stab = attacker.types.includes(move.type) ? STAB_MULTIPLIER : 1;
   const crit = rng() < (move.highCrit ? HIGH_CRIT_CHANCE : CRIT_CHANCE);
   const random = 0.85 + 0.15 * rng();
-  const attack = attacker.status === 'burn' ? Math.max(1, Math.floor(attacker.attack / 2)) : attacker.attack;
-  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * attack) / Math.max(1, defender.defense) / 50) + 2;
+  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker)) / Math.max(1, effectiveDefense(defender)) / 50) + 2;
   const total = Math.floor(base * eff * stab * random * (crit ? CRIT_MULTIPLIER : 1));
   return { damage: Math.max(1, total), eff, crit };
 }
@@ -236,8 +280,36 @@ function statusMessage(target: BattleCombatant, status: BattleStatus, wild: bool
   return `${name} was poisoned!`;
 }
 
+function stageChangeLabel(key: string, delta: number): string | null {
+  if (delta === 0) return null;
+  if (key === 'accuracy') return delta < 0 ? 'accuracy fell' : 'accuracy rose';
+  if (key === 'evasion') return delta < 0 ? 'evasion fell' : 'evasion rose';
+  return delta < 0 ? `${key} fell` : `${key} rose`;
+}
+
+function applyTargetStages(state: BattleState, defender: BattleCombatant, move: BattleMove, defenderIsWild: boolean): void {
+  const changes = move.targetStages;
+  if (!changes) return;
+  for (const [key, delta] of Object.entries(changes) as Array<[keyof StatStages, number]>) {
+    if (!delta) continue;
+    const before = defender.stages[key];
+    const after = Math.max(MIN_STAGE, Math.min(MAX_STAGE, before + delta));
+    if (after === before) continue;
+    defender.stages[key] = after;
+    const text = stageChangeLabel(key, delta);
+    if (!text) continue;
+    const name = defenderIsWild ? `The wild ${defender.name}` : defender.name;
+    pushLog(state, `${name}'s ${text}!`);
+  }
+}
+
 function applyMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
   pushLog(state, `${label} used ${move.name}!`);
+  const chance = hitChance(attacker, defender, move);
+  if (chance !== null && rng() >= chance) {
+    pushLog(state, `${label}'s attack missed!`);
+    return;
+  }
   const { damage, eff, crit } = computeDamage(attacker, defender, move, rng);
   defender.hp = Math.max(0, defender.hp - damage);
   if (crit) pushLog(state, 'A critical hit!');
@@ -247,6 +319,7 @@ function applyMove(state: BattleState, attacker: BattleCombatant, defender: Batt
     defender.status = move.statusInflict;
     pushLog(state, statusMessage(defender, move.statusInflict, defenderIsWild));
   }
+  if (defender.hp > 0) applyTargetStages(state, defender, move, defenderIsWild);
 }
 
 function actWithMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
@@ -416,14 +489,31 @@ function wildTurn(state: BattleState, rng: Rng): BattleState {
   return state;
 }
 
+export function expectedDamage(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove): number {
+  const eff = moveEffectiveness(move.type, defender.types);
+  const stab = attacker.types.includes(move.type) ? STAB_MULTIPLIER : 1;
+  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker)) / Math.max(1, effectiveDefense(defender)) / 50) + 2;
+  const critChance = move.highCrit ? HIGH_CRIT_CHANCE : CRIT_CHANCE;
+  const critBoost = 1 + (CRIT_MULTIPLIER - 1) * critChance;
+  return base * eff * stab * 0.925 * critBoost;
+}
+
 export function chooseAutoAction(state: BattleState, hasBalls: boolean): BattleAction {
   if (state.wildFainted) return hasBalls ? { kind: 'ball' } : { kind: 'run' };
   const ratio = state.wild.hp / state.wild.maxHp;
   if (ratio <= 0.35 && hasBalls) return { kind: 'ball' };
   let best = 0;
-  let bestScore = -1;
+  let bestScore = -Infinity;
   state.player.moves.forEach((move, index) => {
-    const score = move.power * moveEffectiveness(move.type, state.wild.types) * (state.player.types.includes(move.type) ? STAB_MULTIPLIER : 1);
+    const damage = expectedDamage(state.player, state.wild, move);
+    let score = damage;
+    if (damage >= state.wild.hp) {
+      score += state.wild.maxHp * ((move.priority ?? 0) > 0 ? 2 : 1);
+    }
+    const accDrop = move.targetStages?.accuracy ?? 0;
+    if (accDrop < 0 && state.wild.stages.accuracy > MIN_STAGE) {
+      score += state.wild.maxHp * 0.15;
+    }
     if (score > bestScore) {
       bestScore = score;
       best = index;

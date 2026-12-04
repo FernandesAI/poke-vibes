@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from './locomotion';
 import {
+  accuracyStageMultiplier,
   beginBattle,
   CATCH_BASE,
   catchChance,
   chooseAutoAction,
   CRIT_CHANCE,
+  effectiveAttack,
+  effectiveDefense,
   effectiveSpeed,
   canReceiveStatus,
+  evasionStageMultiplier,
+  expectedDamage,
   HIGH_CRIT_CHANCE,
   hpStage,
   makeCombatant,
@@ -16,7 +21,11 @@ import {
   moveEffectiveness,
   playerTurn,
   statAtLevel,
+  statStageMultiplier,
   STATUS_CHIP,
+  MAX_STAGE,
+  MIN_STAGE,
+  type BattleMove,
   type BattleState,
 } from './battle';
 
@@ -259,7 +268,7 @@ describe('turn order', () => {
 describe('status conditions', () => {
   it('electric moves can paralyze the wild pokemon', () => {
     const state = beginBattle(makeCombatant(100, 10, false, 'Zap'), makeCombatant(7, 10));
-    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.5, 0.5, 0.5, 0.01, 0.5, 0.5, 0.5, 0.5]), true);
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.5, 0.5, 0.5, 0.5, 0.01, 0.5, 0.5, 0.5]), true);
     expect(next.wild.status).toBe('paralysis');
     expect(next.log.some((l) => l.includes('is paralyzed!'))).toBe(true);
   });
@@ -318,6 +327,119 @@ describe('status conditions', () => {
     expect(moveEffectiveness('water', ['ground'])).toBe(2);
     expect(moveEffectiveness('grass', ['ground'])).toBe(2);
     expect(moveEffectiveness('water', ['water', 'ground'])).toBe(1);
+  });
+});
+
+describe('stat stages', () => {
+  it('multiplies stats with the showdown table', () => {
+    expect(statStageMultiplier(0)).toBe(1);
+    expect(statStageMultiplier(6)).toBe(4);
+    expect(statStageMultiplier(-6)).toBeCloseTo(0.25);
+    expect(statStageMultiplier(2)).toBe(2);
+    expect(statStageMultiplier(-1)).toBeCloseTo(2 / 3);
+  });
+
+  it('scales accuracy and evasion with their own table', () => {
+    expect(accuracyStageMultiplier(0)).toBe(1);
+    expect(accuracyStageMultiplier(3)).toBe(2);
+    expect(accuracyStageMultiplier(-3)).toBeCloseTo(0.5);
+    expect(evasionStageMultiplier(3)).toBeCloseTo(0.5);
+    expect(evasionStageMultiplier(-3)).toBe(2);
+  });
+
+  it('applies stages to effective stats and keeps burn stacking', () => {
+    const mon = makeCombatant(6, 50);
+    const baseAttack = mon.attack;
+    expect(effectiveAttack(mon)).toBe(baseAttack);
+    mon.stages.attack = 1;
+    expect(effectiveAttack(mon)).toBe(Math.floor(baseAttack * 1.5));
+    mon.status = 'burn';
+    expect(effectiveAttack(mon)).toBe(Math.floor((baseAttack * 1.5) / 2));
+    mon.stages.attack = -2;
+    expect(effectiveAttack(mon)).toBe(Math.floor((baseAttack * (2 / 4)) / 2));
+    expect(effectiveDefense(mon)).toBe(mon.defense);
+    mon.stages.defense = 2;
+    expect(effectiveDefense(mon)).toBe(mon.defense * 2);
+  });
+
+  it('combines speed stages with paralysis', () => {
+    const mon = makeCombatant(6, 50);
+    mon.stages.speed = 2;
+    expect(effectiveSpeed(mon)).toBe(mon.speed * 2);
+    mon.status = 'paralysis';
+    expect(effectiveSpeed(mon)).toBe(Math.floor((mon.speed * 2) / 2));
+  });
+
+  it('clamps stages at the showdown bounds', () => {
+    const state = beginBattle(makeCombatant(258, 10, false, 'Mud'), makeCombatant(4, 10));
+    state.wild.stages.accuracy = MIN_STAGE;
+    state.player.stages.evasion = MAX_STAGE;
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.99, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.wild.stages.accuracy).toBe(MIN_STAGE);
+    expect(next.player.stages.evasion).toBe(MAX_STAGE);
+  });
+
+  it('never-miss moves ignore accuracy stages', () => {
+    const karateChop: BattleMove = { id: 'karate-chop', name: 'Karate Chop', power: 50, type: 'fighting', highCrit: true };
+    const state = beginBattle(makeCombatant(256, 10, false, 'Comb'), makeCombatant(7, 10));
+    state.player.stages.accuracy = -6;
+    state.player.moves = [state.player.moves[0] ?? karateChop, karateChop];
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.99, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.wild.hp).toBeLessThan(next.wild.maxHp);
+    expect(next.log.some((l) => l.includes('missed'))).toBe(false);
+  });
+
+  it('accuracy stages can make attacks miss', () => {
+    const state = beginBattle(makeCombatant(4, 10, false, 'Mud'), makeCombatant(158, 10));
+    expect(state.player.speed).toBeGreaterThan(state.wild.speed);
+    state.player.stages.accuracy = -6;
+    const next = playerTurn(state, { kind: 'move', index: 0 }, fixedRng([0.99, 0.99, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.log.some((l) => l.includes("Mud's attack missed!"))).toBe(true);
+    expect(next.wild.hp).toBe(next.wild.maxHp);
+  });
+
+  it('mud-slap lowers the target accuracy one stage', () => {
+    const mudSlap: BattleMove = { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground', accuracy: 100, targetStages: { accuracy: -1 } };
+    const state = beginBattle(makeCombatant(258, 10, false, 'Mud'), makeCombatant(4, 10));
+    state.player.moves = [state.player.moves[0] ?? mudSlap, mudSlap];
+    const next = playerTurn(state, { kind: 'move', index: 1 }, fixedRng([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]), true);
+    expect(next.wild.stages.accuracy).toBe(-1);
+    expect(next.log.some((l) => l.includes("The wild Charmander's accuracy fell!"))).toBe(true);
+  });
+});
+
+describe('poke-engine style auto ai', () => {
+  it('estimates expected damage from staged stats', () => {
+    const player = makeCombatant(9, 20);
+    const wild = makeCombatant(4, 2);
+    const waterGun: BattleMove = { id: 'water-gun', name: 'Water Gun', power: 40, type: 'water', accuracy: 100 };
+    const dmg = expectedDamage(player, wild, waterGun);
+    expect(dmg).toBeGreaterThan(0);
+    player.stages.attack = 2;
+    expect(expectedDamage(player, wild, waterGun)).toBeGreaterThan(dmg);
+  });
+
+  it('prefers a move that knocks out the wild', () => {
+    const state = beginBattle(makeCombatant(9, 20, false, 'Bubbles'), makeCombatant(4, 2));
+    const action = chooseAutoAction(state, false);
+    expect(action).toEqual({ kind: 'move', index: 1 });
+  });
+
+  it('still throws a ball at a weakened wild before landing a knockout', () => {
+    const state = beginBattle(makeCombatant(9, 20, false, 'Bubbles'), makeCombatant(4, 2));
+    state.wild.hp = Math.ceil(state.wild.maxHp * 0.2);
+    expect(chooseAutoAction(state, true)).toEqual({ kind: 'ball' });
+  });
+
+  it('values an accuracy drop while the target can still be lowered', () => {
+    const player = makeCombatant(258, 10, false, 'Mud');
+    const wild = makeCombatant(152, 10);
+    const state = beginBattle(player, wild);
+    const mudSlap: BattleMove = { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground', accuracy: 100, targetStages: { accuracy: -1 } };
+    state.player.moves = [state.player.moves[0] ?? mudSlap, mudSlap];
+    expect(chooseAutoAction(state, false)).toEqual({ kind: 'move', index: 1 });
+    wild.stages.accuracy = MIN_STAGE;
+    expect(chooseAutoAction(state, false)).toEqual({ kind: 'move', index: 0 });
   });
 });
 
