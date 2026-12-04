@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ZOOM_MAX, ZOOM_MIN, stepZoom } from './zoom';
+import { ZOOM_MAX, ZOOM_MIN, stepZoom, zoomLabel } from './zoom';
 
 describe('stepZoom', () => {
   it('zooms in on wheel up in fixed 10% steps', () => {
@@ -26,5 +26,10 @@ describe('stepZoom', () => {
   it('snaps to one decimal so float drift cannot accumulate', () => {
     expect(stepZoom(1.30000000000000004, 100)).toBe(1.2);
     expect(stepZoom(1.6, 100)).toBe(1.5);
+  });
+
+  it('formats a badge label with one decimal', () => {
+    expect(zoomLabel(1)).toBe('×1.0');
+    expect(zoomLabel(1.6)).toBe('×1.6');
   });
 });
