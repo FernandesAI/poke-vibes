@@ -79,3 +79,36 @@ export function shakeClass(magnitude: number, crit: boolean): 'shake-hard' | 'sh
   if (magnitude >= 0.2) return 'shake-soft';
   return null;
 }
+
+export const PROJECTILE_DURATION_MS = 420;
+
+export type ProjectileShape = 'flame' | 'jet' | 'leaf' | 'bolt' | 'blob' | 'gust' | 'shard' | 'ring' | 'wisp' | 'flash';
+
+export interface ProjectileFx {
+  shape: ProjectileShape;
+  color: string;
+  trail: boolean;
+}
+
+const PROJECTILE_SHAPES: Record<string, ProjectileShape> = {
+  fire: 'flame',
+  water: 'jet',
+  grass: 'leaf',
+  electric: 'bolt',
+  poison: 'blob',
+  flying: 'gust',
+  ice: 'shard',
+  psychic: 'ring',
+  bug: 'leaf',
+  rock: 'shard',
+  ghost: 'wisp',
+  dragon: 'blob',
+  ground: 'shard',
+  normal: 'flash',
+  fighting: 'flash',
+};
+
+export function projectileFx(moveType: string): ProjectileFx {
+  const shape = PROJECTILE_SHAPES[moveType] ?? 'flash';
+  return { shape, color: typeColor(moveType), trail: shape !== 'flash' };
+}

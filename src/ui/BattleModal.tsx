@@ -6,6 +6,8 @@ import {
   IMPACT_LIFETIME_MS as FX_LIFE,
   impactEffect,
   INTRO_DURATION_MS,
+  PROJECTILE_DURATION_MS,
+  projectileFx,
   shakeClass,
   skyGradient,
   skyPalette,
@@ -41,6 +43,8 @@ interface FloatingFx {
   kind: 'hit' | 'crit';
   magnitude: number;
   damage: number;
+  moveType: string;
+  projectile: boolean;
 }
 
 function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
@@ -86,6 +90,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const [zoomed, setZoomed] = useState(false);
   const [fx, setFx] = useState<FloatingFx | null>(null);
   const prevHp = useRef<{ wild: number; player: number } | null>(null);
+  const prevAttackSeq = useRef(0);
 
   useEffect(() => {
     const zoom = window.setTimeout(() => setZoomed(true), 60);
@@ -100,15 +105,24 @@ export function BattleModal({ battle }: { battle: BattleState }) {
     if (!intro) {
       const prev = prevHp.current;
       prevHp.current = { wild: battle.wild.hp, player: battle.player.hp };
+      const seq = battle.lastAttack?.seq ?? 0;
+      const attack = seq !== prevAttackSeq.current ? battle.lastAttack : null;
+      prevAttackSeq.current = seq;
       if (!prev) return;
       const crit = battle.log[battle.log.length - 1] === 'A critical hit!';
       let next: FloatingFx | null = null;
       if (battle.wild.hp < prev.wild) {
         const effect: ImpactEffect | null = impactEffect(prev.wild, battle.wild.hp, crit);
-        if (effect) next = { ...effect, side: 'foe', id: Date.now() };
+        if (effect) {
+          const byPlayer = attack?.by === 'player';
+          next = { ...effect, side: 'foe', id: Date.now(), moveType: byPlayer && attack ? attack.moveType : battle.player.types[0] ?? 'normal', projectile: byPlayer };
+        }
       } else if (battle.player.hp < prev.player) {
         const effect = impactEffect(prev.player, battle.player.hp, crit);
-        if (effect) next = { ...effect, side: 'ally', id: Date.now() };
+        if (effect) {
+          const byWild = attack?.by === 'wild';
+          next = { ...effect, side: 'ally', id: Date.now(), moveType: byWild && attack ? attack.moveType : battle.wild.types[0] ?? 'normal', projectile: byWild };
+        }
       }
       if (next) setFx(next);
     } else {
@@ -118,7 +132,8 @@ export function BattleModal({ battle }: { battle: BattleState }) {
 
   useEffect(() => {
     if (!fx) return;
-    const id = window.setTimeout(() => setFx(null), FX_LIFE);
+    const life = fx.projectile ? PROJECTILE_DURATION_MS + FX_LIFE : FX_LIFE;
+    const id = window.setTimeout(() => setFx(null), life);
     return () => window.clearTimeout(id);
   }, [fx]);
 
@@ -137,6 +152,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const shake = fx ? shakeClass(fx.magnitude, fx.kind === 'crit') : null;
   const foeImpact = fx?.side === 'foe' ? fx : null;
   const allyImpact = fx?.side === 'ally' ? fx : null;
+  const fxProjectile = fx?.projectile ? projectileFx(fx.moveType) : null;
+  const stageStyle = {
+    background: sky,
+    ...(fx?.projectile ? ({ '--shake-delay': `${PROJECTILE_DURATION_MS}ms` } as Record<string, string>) : {}),
+  };
 
   const message = battle.over
     ? outcome === 'caught'
@@ -166,7 +186,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
 
         <div
           class={`battle-stage ${intro ? 'stage-intro' : ''} ${shake ?? ''} ${cinematic ? 'stage-cinematic' : ''}`}
-          style={{ background: sky }}
+          style={stageStyle}
           onClick={() => intro && setIntro(false)}
         >
           <span class="letterbox letterbox-top" aria-hidden="true" />
@@ -179,26 +199,42 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <BattleInfo combatant={battle.player} ally={true} />
           <span class="ball-arc" aria-hidden="true" />
           <span class="flash-burst" aria-hidden="true" />
+          {foeImpact && fxProjectile && (
+            <span
+              key={`proj-${foeImpact.id}`}
+              class={`attack-projectile to-foe proj-${fxProjectile.shape}`}
+              style={{ '--proj-color': fxProjectile.color } as Record<string, string>}
+              aria-hidden="true"
+            />
+          )}
           {foeImpact && (
             <>
               <span
                 key={`fx-${foeImpact.id}`}
                 class={`battle-impact impact-${foeImpact.kind}`}
-                style={{ '--fx-color': typeColor(battle.player.types[0] ?? 'normal'), right: '70px', top: '150px' } as Record<string, string>}
+                style={{ '--fx-color': typeColor(foeImpact.moveType), right: '70px', top: '150px', '--fx-delay': foeImpact.projectile ? `${PROJECTILE_DURATION_MS}ms` : '0ms' } as Record<string, string>}
               />
-              <span key={`dmg-${foeImpact.id}`} class="damage-float foe-damage" style={{ '--mag': `${foeImpact.magnitude}` } as Record<string, string>}>
+              <span key={`dmg-${foeImpact.id}`} class="damage-float foe-damage" style={{ '--mag': `${foeImpact.magnitude}`, '--fx-delay': foeImpact.projectile ? `${PROJECTILE_DURATION_MS}ms` : '0ms' } as Record<string, string>}>
                 -{foeImpact.damage}
               </span>
             </>
+          )}
+          {allyImpact && fxProjectile && (
+            <span
+              key={`proj-${allyImpact.id}`}
+              class={`attack-projectile to-ally proj-${fxProjectile.shape}`}
+              style={{ '--proj-color': fxProjectile.color } as Record<string, string>}
+              aria-hidden="true"
+            />
           )}
           {allyImpact && (
             <>
               <span
                 key={`fx-${allyImpact.id}`}
                 class={`battle-impact impact-${allyImpact.kind}`}
-                style={{ '--fx-color': typeColor(battle.wild.types[0] ?? 'normal'), left: '80px', bottom: '110px' } as Record<string, string>}
+                style={{ '--fx-color': typeColor(allyImpact.moveType), left: '80px', bottom: '110px', '--fx-delay': allyImpact.projectile ? `${PROJECTILE_DURATION_MS}ms` : '0ms' } as Record<string, string>}
               />
-              <span key={`dmg-${allyImpact.id}`} class="damage-float ally-damage" style={{ '--mag': `${allyImpact.magnitude}` } as Record<string, string>}>
+              <span key={`dmg-${allyImpact.id}`} class="damage-float ally-damage" style={{ '--mag': `${allyImpact.magnitude}`, '--fx-delay': allyImpact.projectile ? `${PROJECTILE_DURATION_MS}ms` : '0ms' } as Record<string, string>}>
                 -{allyImpact.damage}
               </span>
             </>

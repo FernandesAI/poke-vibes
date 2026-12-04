@@ -4,6 +4,8 @@ import {
   impactEffect,
   INTRO_DURATION_MS,
   introTimeline,
+  PROJECTILE_DURATION_MS,
+  projectileFx,
   shakeClass,
   skyGradient,
   skyPalette,
@@ -100,5 +102,40 @@ describe('typeColor', () => {
 
   it('falls back to a neutral flash for unknown types', () => {
     expect(typeColor('shadow')).toBe('#f4f6fb');
+  });
+});
+
+describe('projectileFx', () => {
+  it('gives each elemental type its own projectile shape', () => {
+    expect(projectileFx('fire').shape).toBe('flame');
+    expect(projectileFx('water').shape).toBe('jet');
+    expect(projectileFx('grass').shape).toBe('leaf');
+    expect(projectileFx('electric').shape).toBe('bolt');
+    expect(projectileFx('poison').shape).toBe('blob');
+    expect(projectileFx('flying').shape).toBe('gust');
+    expect(projectileFx('ice').shape).toBe('shard');
+    expect(projectileFx('psychic').shape).toBe('ring');
+    expect(projectileFx('rock').shape).toBe('shard');
+    expect(projectileFx('ghost').shape).toBe('wisp');
+    expect(projectileFx('dragon').shape).toBe('blob');
+    expect(projectileFx('ground').shape).toBe('shard');
+  });
+
+  it('colors projectiles from the move type', () => {
+    expect(projectileFx('fire').color).toBe(typeColor('fire'));
+    expect(projectileFx('ghost').color).toBe(typeColor('ghost'));
+  });
+
+  it('uses instant flashes with no trail for physical types', () => {
+    for (const type of ['normal', 'fighting']) {
+      const fx = projectileFx(type);
+      expect(fx.shape).toBe('flash');
+      expect(fx.trail).toBe(false);
+    }
+  });
+
+  it('falls back to a flash for unknown types and keeps a cinematic beat', () => {
+    expect(projectileFx('shadow').shape).toBe('flash');
+    expect(PROJECTILE_DURATION_MS).toBeLessThan(IMPACT_LIFETIME_MS);
   });
 });
