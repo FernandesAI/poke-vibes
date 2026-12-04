@@ -12,6 +12,13 @@ import {
 import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
 import { canPet, petHappiness } from './systems/petting';
 import {
+  applyDevGrant,
+  applyDevReset,
+  devCareResident,
+  devLevelResident,
+} from './systems/dev';
+import { DEV_MODE } from './dev';
+import {
   battleRng,
   beginBattle,
   chooseAutoAction,
@@ -271,6 +278,45 @@ class GameController {
     this.snapshot.battle = null;
     this.battleRngRef = null;
     this.emit();
+  }
+
+  devGrantResources(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => applyDevGrant(s));
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+  }
+
+  devLevelAll(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => {
+      s.residents = s.residents.map(devLevelResident);
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+  }
+
+  devCareAll(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => {
+      s.residents = s.residents.map(devCareResident);
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+  }
+
+  devReset(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => applyDevReset(s));
+    this.snapshot.battle = null;
+    this.snapshot.offlineSummary = null;
+    this.snapshot.events = [];
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
   }
 
   exportSave(): string {
