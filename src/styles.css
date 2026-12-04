@@ -636,12 +636,12 @@ button:hover {
 
 .battle-stage {
   position: relative;
-  height: 208px;
+  height: 280px;
   border-radius: 10px;
   overflow: hidden;
   margin-bottom: 0.75rem;
   border: 1px solid #323c57;
-  background: linear-gradient(180deg, #9ed8f0 0%, #c3e5f7 52%, #a7d7a0 52%, #7fb069 100%);
+  background: linear-gradient(180deg, #9ed8f0 0%, #c3e5f7 40%, #a7d7a0 40%, #7fb069 100%);
 }
 
 .battle-plate {
@@ -652,13 +652,13 @@ button:hover {
 }
 
 .battle-plate.foe-plate {
-  top: 26px;
-  right: 24px;
+  top: 68px;
+  right: 22px;
   animation: foe-enter 0.45s ease-out;
 }
 
 .battle-plate.ally-plate {
-  bottom: 6px;
+  bottom: 8px;
   left: 16px;
   animation: ally-enter 0.45s ease-out;
 }
@@ -671,13 +671,13 @@ button:hover {
 }
 
 .battle-plate.foe-plate img {
-  width: 68px;
-  height: 68px;
+  width: 120px;
+  height: 120px;
 }
 
 .battle-plate.ally-plate img {
-  width: 112px;
-  height: 112px;
+  width: 136px;
+  height: 136px;
 }
 
 .battle-platform {
@@ -687,15 +687,15 @@ button:hover {
 }
 
 .battle-plate.foe-plate .battle-platform {
-  width: 84px;
-  height: 18px;
-  margin-top: -20px;
+  width: 150px;
+  height: 30px;
+  margin-top: -24px;
 }
 
 .battle-plate.ally-plate .battle-platform {
-  width: 132px;
-  height: 28px;
-  margin-top: -14px;
+  width: 168px;
+  height: 34px;
+  margin-top: -18px;
 }
 
 .battle-info {
@@ -710,14 +710,14 @@ button:hover {
 }
 
 .battle-info.foe-info {
-  top: 14px;
-  left: 14px;
+  top: 12px;
+  right: 12px;
   animation: foe-enter 0.55s ease-out;
 }
 
 .battle-info.ally-info {
-  bottom: 14px;
-  right: 14px;
+  bottom: 12px;
+  right: 12px;
   animation: ally-enter 0.55s ease-out;
 }
 
