@@ -172,14 +172,6 @@ button:hover {
   image-rendering: pixelated;
 }
 
-.profile-walker .level-badge + * , .profile-walker img {
-  animation: bob 2.4s ease-in-out infinite;
-}
-
-.profile-hopper img {
-  animation: bob 1.6s ease-in-out infinite;
-}
-
 .resident.airborne img {
   animation: none;
   filter: drop-shadow(0 7px 5px rgba(10, 14, 24, 0.3));
@@ -203,11 +195,6 @@ button:hover {
   border-radius: 50%;
   background: radial-gradient(ellipse at center, #4fa3d9 0%, #2f6ea8 70%, #275d90 100%);
   box-shadow: inset 0 4px 10px rgba(255, 255, 255, 0.25);
-}
-
-@keyframes bob {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 -3px; }
 }
 
 .level-badge {
@@ -437,4 +424,26 @@ button:hover {
 
 .away-card button {
   margin-top: 0.5rem;
+}
+
+.dust {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: rgba(216, 204, 180, 0.75);
+  pointer-events: none;
+  animation: dust-puff 0.5s ease-out forwards;
+}
+
+@keyframes dust-puff {
+  from {
+    opacity: 0.85;
+    transform: scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-5px, -7px) scale(1.5);
+  }
 }
