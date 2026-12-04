@@ -141,7 +141,8 @@ describe('facing', () => {
     let sawLeft = false;
     for (let i = 0; i < 30; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
-      if (agent.facing === -1) sawLeft = true;
+      const facing = agent.facing as 1 | -1;
+      if (facing === -1) sawLeft = true;
     }
     expect(sawLeft).toBe(true);
   });
@@ -161,9 +162,10 @@ describe('facing', () => {
     let turned = false;
     let sawSquash = false;
     for (let i = 0; i < 60; i++) {
-      const before = agent.facing;
+      const before = agent.facing as 1 | -1;
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
-      if (agent.facing !== before) turned = true;
+      const after = agent.facing as 1 | -1;
+      if (after !== before) turned = true;
       if (turned && Math.abs(gaitFacing(agent)) < 0.99) sawSquash = true;
     }
     expect(turned).toBe(true);
@@ -176,12 +178,13 @@ describe('facing', () => {
     agent.mode = 'idle';
     agent.timer = 999;
     let flips = 0;
-    let prev = agent.facing;
+    let prev: 1 | -1 = agent.facing;
     for (let i = 0; i < 60 * 60; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
-      if (agent.facing !== prev) {
+      const facing = agent.facing as 1 | -1;
+      if (facing !== prev) {
         flips++;
-        prev = agent.facing;
+        prev = facing;
       }
     }
     expect(flips).toBeGreaterThan(2);
