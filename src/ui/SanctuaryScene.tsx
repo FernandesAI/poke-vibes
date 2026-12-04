@@ -15,7 +15,7 @@ import {
   PROFILE_SPECS,
   SCENE_ZONES,
   stepAgent,
-  WALK_STEP_PERIOD,
+  WALK_MIN_STEP_PERIOD,
   type Agent,
   type LocomotionProfile,
 } from '../systems/locomotion';
@@ -46,7 +46,6 @@ interface AgentVisual {
   viewAcc: number;
   prevLegDir: number;
   prevMode: string;
-  rippleT: number;
 }
 
 interface VisitorRuntime extends AgentVisual {
@@ -132,7 +131,6 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       viewAcc: 0,
       prevLegDir: 1,
       prevMode: 'idle',
-      rippleT: 0,
     }));
     agentsRef.current = residentsRt.map((rt) => rt.agent);
 
@@ -174,7 +172,6 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         viewAcc: 0,
         prevLegDir: 1,
         prevMode: 'idle',
-        rippleT: 0,
         id,
         profile,
         speciesId: pick.speciesId,
@@ -218,14 +215,16 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       agent.mode = 'move';
       agent.stepping = true;
       agent.stepT += dt;
-      if (agent.stepT >= WALK_STEP_PERIOD) {
-        agent.stepT -= WALK_STEP_PERIOD;
-        agent.legDir = agent.legDir === 1 ? -1 : 1;
-      }
       const dir = rt.exitX > agent.x ? 1 : -1;
       agent.vx = dir * PROFILE_SPECS.walker.maxSpeed * 1.6;
       agent.vy = 0;
       agent.x += agent.vx * dt;
+      agent.strideAcc += Math.abs(agent.vx) * dt;
+      if (agent.strideAcc >= agent.stride && agent.stepT >= WALK_MIN_STEP_PERIOD) {
+        agent.strideAcc = 0;
+        agent.stepT = 0;
+        agent.legDir = agent.legDir === 1 ? -1 : 1;
+      }
       if (Math.abs(agent.vx) > 0.2) agent.facing = agent.vx > 0 ? 1 : -1;
       return agent.x <= SCENE_ZONES.minX - 5 || agent.x >= SCENE_ZONES.maxX + 5;
     };
@@ -252,7 +251,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const wantSrc = spriteUrls.showdownView(speciesId, shiny, viewState.view);
       if (img.getAttribute('src') !== wantSrc) img.setAttribute('src', wantSrc);
       const walker = profile === 'walker';
-      const bob = walker ? gaitBob(rt.agent) : bobOffset(profile, t);
+      const swimmer = profile === 'swimmer';
+      const bob = walker || swimmer ? gaitBob(rt.agent) : bobOffset(profile, t);
       const px = Math.round((rt.agent.x / 100) * width);
       const py = Math.round(((rt.agent.y + bob) / 100) * height);
       const scale = spriteScale(speciesId);
@@ -278,25 +278,21 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           const kick = -rt.agent.facing * (5 + Math.random() * 3);
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), Math.round(kick));
         }
-        rt.prevLegDir = rt.agent.legDir;
       } else {
         const flap = flapSquash(profile, t);
-        img.style.transform = `scale(${rt.agent.facing}, ${(breathe * flap).toFixed(3)})`;
+        const paddle = swimmer ? gaitLegs(rt.agent) : null;
+        const tilt = paddle ? ` skewX(${(paddle.skew * 0.45).toFixed(2)}deg)` : '';
+        img.style.transform = `scale(${rt.agent.facing}, ${(breathe * flap).toFixed(3)})${tilt}`;
         if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }
-        if (content && profile === 'swimmer') {
-          if (rt.agent.mode === 'move') {
-            rt.rippleT += dt;
-            if (rt.rippleT >= 0.6) {
-              rt.rippleT = 0;
-              spawnRipple(content, px, Math.round((rt.agent.y / 100) * height));
-            }
-          } else {
-            rt.rippleT = 0;
+        if (content && swimmer) {
+          if (rt.agent.mode === 'move' && rt.prevLegDir !== rt.agent.legDir) {
+            spawnRipple(content, px, Math.round((rt.agent.y / 100) * height));
           }
         }
       }
+      rt.prevLegDir = rt.agent.legDir;
       wrapper.classList.toggle('napping', rt.agent.mode === 'nap');
       wrapper.classList.toggle('airborne', rt.agent.mode === 'hop-air' || profile === 'flyer' || profile === 'floater');
     };
