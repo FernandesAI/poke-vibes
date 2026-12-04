@@ -54,7 +54,7 @@ function residentEats(save: SaveData, resident: SaveResident, index: number, eve
   events.push({ type: 'eat', residentIndex: index, berry: best.id });
 }
 
-function levelUpAndEvolve(save: SaveData, resident: SaveResident, index: number, events: SimEvent[]): void {
+export function levelUpAndEvolve(save: SaveData, resident: SaveResident, index: number, events: SimEvent[]): void {
   while (resident.level < MAX_LEVEL && resident.exp >= expForLevel(resident.level + 1)) {
     resident.level += 1;
     events.push({ type: 'level-up', residentIndex: index, level: resident.level });

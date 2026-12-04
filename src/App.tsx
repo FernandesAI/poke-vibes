@@ -7,6 +7,7 @@ import { Hud } from './ui/Hud';
 import { DexPanel } from './ui/DexPanel';
 import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
+import { BattleModal } from './ui/BattleModal';
 import type { SimEvent } from './systems/simulation';
 
 export function App() {
@@ -96,6 +97,7 @@ export function App() {
       <Hud save={save} />
 
       <div class="actions">
+        <button onClick={() => game.startScout()}>Scout the meadow</button>
         <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
         <button
           onClick={() => {
@@ -113,6 +115,7 @@ export function App() {
       </div>
 
       {dexOpen && <DexPanel save={save} onClose={() => setDexOpen(false)} />}
+      {snapshot.battle && <BattleModal battle={snapshot.battle} />}
       {evoEvent && (
         <EvolutionOverlay
           fromSpecies={evoEvent.fromSpecies}

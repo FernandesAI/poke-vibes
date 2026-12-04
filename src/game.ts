@@ -4,9 +4,26 @@ import { GameClock } from './engine/clock';
 import { SaveManager, LocalStorageSaveStorage, createNewSave, type SaveData } from './save/save';
 import { PokeApiClient } from './api/pokeapi';
 import { IdbPokeApiCache } from './api/idbCache';
-import { simulateMinutes, type SimEvent } from './systems/simulation';
+import {
+  simulateMinutes,
+  levelUpAndEvolve,
+  type SimEvent,
+} from './systems/simulation';
 import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
 import { canPet, petHappiness } from './systems/petting';
+import {
+  battleRng,
+  beginBattle,
+  chooseAutoAction,
+  expReward,
+  makeCombatant,
+  makeWildEncounter,
+  playerTurn,
+  type BattleAction,
+  type BattleState,
+} from './systems/battle';
+import type { Rng } from './systems/locomotion';
+import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
@@ -19,6 +36,7 @@ export interface GameSnapshot {
   offlineSummary: OfflineSummary | null;
   apiState: 'checking' | 'online' | 'offline';
   apiSampleName: string | null;
+  battle: BattleState | null;
 }
 
 type Listener = () => void;
@@ -32,8 +50,11 @@ class GameController {
     offlineSummary: null,
     apiState: 'checking',
     apiSampleName: null,
+    battle: null,
   };
   private clock: GameClock | null = null;
+  private battleRngRef: Rng | null = null;
+  private battleLeadIndex = 0;
 
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
@@ -168,6 +189,88 @@ class GameController {
     this.emit();
     void saveManager.persist();
     return 'petted';
+  }
+
+  startScout(): void {
+    const save = saveManager.current;
+    if (!save || save.residents.length === 0 || this.snapshot.battle) return;
+    let leadIndex = 0;
+    save.residents.forEach((r, i) => {
+      const lead = save.residents[leadIndex];
+      if (lead && r.level > lead.level) leadIndex = i;
+    });
+    const lead = save.residents[leadIndex];
+    if (!lead) return;
+    const rng = battleRng(Date.now() >>> 0);
+    this.battleRngRef = rng;
+    this.battleLeadIndex = leadIndex;
+    const wild = makeWildEncounter(lead.level, rng);
+    const player = makeCombatant(lead.speciesId, lead.level, lead.shiny, lead.nickname);
+    this.snapshot.battle = beginBattle(player, wild);
+    this.emit();
+  }
+
+  battleAction(action: BattleAction): void {
+    const state = this.snapshot.battle;
+    const save = saveManager.current;
+    if (!state || !save || state.over || !this.battleRngRef) return;
+    const hasBalls = save.resources.pokeBalls > 0;
+    const next = playerTurn(state, action, this.battleRngRef, hasBalls);
+    this.snapshot.battle = next;
+    if (next.over) this.settleBattle(next, action, hasBalls);
+    this.setSave();
+    this.emit();
+  }
+
+  battleAutoStep(): void {
+    const state = this.snapshot.battle;
+    const save = saveManager.current;
+    if (!state || state.over) return;
+    this.battleAction(chooseAutoAction(state, (save?.resources.pokeBalls ?? 0) > 0));
+  }
+
+  private settleBattle(state: BattleState, action: BattleAction, hadBalls: boolean): void {
+    saveManager.update((s) => {
+      if (action.kind === 'ball' && hadBalls) {
+        s.resources.pokeBalls = Math.max(0, s.resources.pokeBalls - 1);
+      }
+      const lead = s.residents[this.battleLeadIndex];
+      if (!lead) return;
+      if (state.outcome === 'won') {
+        lead.exp += expReward(state.wild);
+        lead.happiness = Math.min(255, lead.happiness + 3);
+        const events: SimEvent[] = [];
+        levelUpAndEvolve(s, lead, this.battleLeadIndex, events);
+        this.pushEvents(events);
+      } else if (state.outcome === 'caught') {
+        const seed = SPECIES_SEED[state.wild.speciesId];
+        s.residents.push({
+          speciesId: state.wild.speciesId,
+          nickname: null,
+          level: state.wild.level,
+          exp: expForLevel(state.wild.level),
+          hunger: 80,
+          happiness: seed?.baseHappiness ?? 70,
+          shiny: state.wild.shiny,
+          joinedAt: Date.now(),
+          lastPetAt: 0,
+        });
+        s.dex.seen = Array.from(new Set([...s.dex.seen, state.wild.speciesId]));
+        s.dex.caught = Array.from(new Set([...s.dex.caught, state.wild.speciesId]));
+        if (state.wild.shiny) {
+          s.dex.shiny = Array.from(new Set([...s.dex.shiny, state.wild.speciesId]));
+        }
+      } else if (state.outcome === 'lost') {
+        lead.happiness = Math.max(0, lead.happiness - 3);
+        lead.hunger = Math.min(100, lead.hunger + 5);
+      }
+    });
+  }
+
+  dismissBattle(): void {
+    this.snapshot.battle = null;
+    this.battleRngRef = null;
+    this.emit();
   }
 
   exportSave(): string {
