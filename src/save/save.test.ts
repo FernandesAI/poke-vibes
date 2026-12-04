@@ -11,7 +11,7 @@ describe('SaveManager', () => {
   it('creates a fresh save when none exists', async () => {
     const manager = new SaveManager(new MemorySaveStorage());
     const save = await manager.load(1234);
-    expect(save.version).toBe(3);
+    expect(save.version).toBe(4);
     expect(save.resources.pokeBalls).toBe(5);
     expect(save.createdAt).toBe(1234);
   });
@@ -36,7 +36,7 @@ describe('SaveManager', () => {
     await storage.set('{not json');
     const manager = new SaveManager(storage);
     const save = await manager.load();
-    expect(save.version).toBe(3);
+    expect(save.version).toBe(4);
     expect(save.residents).toEqual([]);
   });
 
@@ -74,7 +74,7 @@ describe('migrate', () => {
       resources: { pokeBalls: -3 },
       settings: { battleMode: 'hardcore', replaySpeed: -1 },
     });
-    expect(save.version).toBe(3);
+    expect(save.version).toBe(4);
     expect(save.residents).toHaveLength(1);
     expect(save.residents[0]?.speciesId).toBe(25);
     expect(save.residents[0]?.level).toBe(100);
@@ -126,7 +126,7 @@ describe('save v1 -> v2 migration', () => {
       settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
     };
     const migrated = migrate(v1);
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
     expect(migrated.resources.berries).toEqual({});
     expect(migrated.foragePlots).toHaveLength(4);
     expect(migrated.residents[0]?.hunger).toBe(80);
@@ -161,8 +161,47 @@ describe('save v2 -> v3 migration', () => {
       settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
     };
     const migrated = migrate(v2);
-    expect(migrated.version).toBe(3);
+    expect(migrated.version).toBe(4);
     expect(migrated.residents[0]?.lastPetAt).toBe(0);
     expect(migrated.residents[0]?.happiness).toBe(90);
+  });
+});
+
+describe('save v3 -> v4 migration', () => {
+  it('adds an empty party to a phase-2 save', () => {
+    const v3 = {
+      version: 3,
+      createdAt: 100,
+      updatedAt: 100,
+      lastSeenAt: 100,
+      trainer: { name: 'Ash', starterSpeciesId: 7, startedAt: 100 },
+      resources: { pokeBalls: 5, greatBalls: 0, ultraBalls: 0, pokeDollars: 500, berries: {} },
+      foragePlots: [],
+      residents: [
+        {
+          speciesId: 7,
+          nickname: null,
+          level: 7,
+          exp: 400,
+          hunger: 80,
+          happiness: 90,
+          shiny: false,
+          joinedAt: 900,
+          lastPetAt: 0,
+        },
+      ],
+      dex: { seen: [7], caught: [7], shiny: [] },
+      progress: { idleMinutes: 42 },
+      settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
+    };
+    const migrated = migrate(v3);
+    expect(migrated.version).toBe(4);
+    expect(migrated.party).toEqual([]);
+  });
+
+  it('drops party entries that no longer match residents', () => {
+    const raw = { residents: [{ speciesId: 7, level: 7 }], party: [0, 3, 0, -1] };
+    const migrated = migrate(raw);
+    expect(migrated.party).toEqual([0]);
   });
 });

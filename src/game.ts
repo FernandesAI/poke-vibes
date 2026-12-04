@@ -11,6 +11,7 @@ import {
 } from './systems/simulation';
 import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
 import { canPet, petHappiness } from './systems/petting';
+import { partyLeadIndex, togglePartyMember } from './systems/party';
 import {
   applyDevGrant,
   applyDevReset,
@@ -202,12 +203,18 @@ class GameController {
   private leadResidentIndex(): number {
     const save = saveManager.current;
     if (!save || save.residents.length === 0) return -1;
-    let leadIndex = 0;
-    save.residents.forEach((r, i) => {
-      const lead = save.residents[leadIndex];
-      if (lead && r.level > lead.level) leadIndex = i;
+    return partyLeadIndex(save.party, save.residents);
+  }
+
+  togglePartyMember(index: number): void {
+    const save = saveManager.current;
+    if (!save) return;
+    saveManager.update((s) => {
+      s.party = togglePartyMember(s.party, index, s.residents.length);
     });
-    return save.residents[leadIndex] ? leadIndex : -1;
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
   }
 
   private startBattle(wild: BattleCombatant, leadIndex: number): void {

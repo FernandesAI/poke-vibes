@@ -5,6 +5,7 @@ import { StarterScreen } from './ui/StarterScreen';
 import { SanctuaryScene } from './ui/SanctuaryScene';
 import { Hud } from './ui/Hud';
 import { DexPanel } from './ui/DexPanel';
+import { PartyPanel } from './ui/PartyPanel';
 import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
 import { BattleModal } from './ui/BattleModal';
@@ -14,6 +15,7 @@ import type { SimEvent } from './systems/simulation';
 export function App() {
   const snapshot = useGame();
   const [dexOpen, setDexOpen] = useState(false);
+  const [partyOpen, setPartyOpen] = useState(false);
   const [evoEvent, setEvoEvent] = useState<Extract<SimEvent, { type: 'evolution' }> | null>(null);
   const [seenEventKeys, setSeenEventKeys] = useState<Set<string>>(new Set());
 
@@ -99,6 +101,7 @@ export function App() {
       <DevPanel save={save} />
 
       <div class="actions">
+        <button onClick={() => setPartyOpen(true)}>Battle party</button>
         <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
         <button
           onClick={() => {
@@ -116,6 +119,7 @@ export function App() {
       </div>
 
       {dexOpen && <DexPanel save={save} onClose={() => setDexOpen(false)} />}
+      {partyOpen && <PartyPanel save={save} onClose={() => setPartyOpen(false)} />}
       {snapshot.battle && <BattleModal battle={snapshot.battle} />}
       {evoEvent && (
         <EvolutionOverlay

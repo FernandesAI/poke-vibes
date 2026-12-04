@@ -947,3 +947,68 @@ button:hover {
   opacity: 0;
   transition: opacity 0.9s ease;
 }
+
+.party-hint {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 0.78rem;
+  color: #9aa5bd;
+}
+
+.party-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.party-cell {
+  width: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: #1a1f2e;
+  border: 1px solid #323c57;
+  border-radius: 10px;
+  padding: 0.5rem 0.35rem;
+  cursor: pointer;
+  font-size: 0.72rem;
+  color: #cdd6e6;
+}
+
+.party-cell:hover {
+  border-color: #8a6d1f;
+}
+
+.party-cell img {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.party-cell img.shiny {
+  filter: hue-rotate(45deg) saturate(1.4);
+}
+
+.party-cell strong {
+  font-size: 0.72rem;
+  color: #fff;
+  text-transform: capitalize;
+}
+
+.party-cell.in-party {
+  border-color: #ffd166;
+  background: #232b3f;
+}
+
+.party-lead {
+  color: #ffd166;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
