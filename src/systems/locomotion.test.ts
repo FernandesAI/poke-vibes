@@ -178,6 +178,7 @@ describe('gait', () => {
     agent.stepT = 0;
     agent.pauseT = 0;
     agent.stride = 1;
+    agent.stepsTaken = 4;
     const startX = agent.x;
     const speeds: number[] = [];
     for (let i = 0; i < Math.ceil(WALK_SWING_DURATION / DT); i++) {
@@ -210,13 +211,16 @@ describe('gait', () => {
     expect(gaitBob(agent)).toBe(0);
   });
 
-  it('gaitSquash compresses on footfall then recovers', () => {
+  it('gaitSquash stretches mid-swing and compresses on footfall', () => {
     const rng = mulberry32(23);
     const agent = createAgent('walker', SCENE_ZONES, rng);
     agent.mode = 'move';
     agent.goal = { x: 10, y: 60 };
     agent.stepping = true;
+    agent.stepT = 0;
     expect(gaitSquash(agent)).toBe(1);
+    agent.stepT = WALK_SWING_DURATION / 2;
+    expect(gaitSquash(agent)).toBeCloseTo(1.06, 5);
     agent.stepping = false;
     agent.plantD = 0.15;
     agent.pauseT = 0.15;
@@ -248,6 +252,71 @@ describe('gait', () => {
       if (agent.mode === 'idle' && agent.lastMode === 'move') arrived = true;
     }
     expect(arrived).toBe(true);
+  });
+
+  it('first steps after idle are slower, ramping to cruise', () => {
+    const rng = mulberry32(59);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.x = 40;
+    agent.y = 60;
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = true;
+    agent.stepT = 0;
+    agent.stride = 1;
+    agent.swingD = WALK_SWING_DURATION;
+    agent.stepsTaken = 1;
+    const first: number[] = [];
+    for (let i = 0; i < Math.ceil(WALK_SWING_DURATION / DT); i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      first.push(Math.hypot(agent.vx, agent.vy));
+    }
+    agent.stepping = true;
+    agent.stepT = 0;
+    agent.stride = 1;
+    agent.swingD = WALK_SWING_DURATION;
+    agent.stepsTaken = 5;
+    const warmed: number[] = [];
+    for (let i = 0; i < Math.ceil(WALK_SWING_DURATION / DT); i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      warmed.push(Math.hypot(agent.vx, agent.vy));
+    }
+    expect(Math.max(...first)).toBeLessThan(6 * 0.9 * 0.85);
+    expect(Math.max(...warmed)).toBeGreaterThan(6 * 0.9 * 0.95);
+  });
+
+  it('steps shrink as the walker nears its goal', () => {
+    const rng = mulberry32(61);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.x = 12;
+    agent.y = 60;
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.stepping = true;
+    agent.stepT = 0;
+    agent.stride = 1;
+    agent.stepsTaken = 5;
+    agent.swingD = WALK_SWING_DURATION;
+    const speeds: number[] = [];
+    for (let i = 0; i < Math.ceil(WALK_SWING_DURATION / DT); i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      speeds.push(Math.hypot(agent.vx, agent.vy));
+    }
+    expect(Math.max(...speeds)).toBeLessThan(6 * 0.9 * 0.45 + 0.05);
+  });
+
+  it('step timing jitters so cadence is never metronomic', () => {
+    const rng = mulberry32(67);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    const swingDs = new Set<number>();
+    let wasStepping = false;
+    for (let i = 0; i < 60 * 60; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.mode !== 'move') continue;
+      if (agent.stepping && !wasStepping) swingDs.add(agent.swingD);
+      wasStepping = agent.stepping;
+    }
+    expect(swingDs.size).toBeGreaterThan(3);
   });
 });
 
@@ -311,11 +380,14 @@ describe('gaitWaddle', () => {
     agent.stepping = true;
     agent.stepT = 0;
     expect(gaitWaddle(agent)).toBe(0);
+    agent.facing = 1;
     agent.legDir = 1;
     agent.stepT = WALK_SWING_DURATION / 2;
-    expect(gaitWaddle(agent)).toBeCloseTo(7, 5);
+    expect(gaitWaddle(agent)).toBeCloseTo(9, 5);
     agent.legDir = -1;
-    expect(gaitWaddle(agent)).toBeCloseTo(-7, 5);
+    expect(gaitWaddle(agent)).toBeCloseTo(-5, 5);
+    agent.facing = -1;
+    expect(gaitWaddle(agent)).toBeCloseTo(-9, 5);
     agent.stepT = WALK_SWING_DURATION;
     expect(gaitWaddle(agent)).toBe(0);
   });
