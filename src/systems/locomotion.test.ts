@@ -5,12 +5,19 @@ import {
   FLAP_PERIOD,
   flapSquash,
   gaitBob,
+  gaitBank,
   gaitFacing,
   gaitLegs,
   gaitSquash,
+  FLYER_BANK_MAX,
+  FLYER_BANK_RATE,
   mulberry32,
   SCENE_ZONES,
+  SPEED_JITTER_MAX,
+  SPEED_JITTER_MIN,
   stepAgent,
+  WALK_ACCEL_START,
+  WALK_ACCEL_TIME,
   WALK_BODY_NUDGE,
   WALK_BOB,
   WALK_LEG_SKEW,
@@ -108,6 +115,8 @@ describe('stepAgent over long runs', () => {
         agent.y = SCENE_ZONES.pond.cy;
         agent.stepping = true;
       }
+      agent.x = SCENE_ZONES.pond.cx + 6;
+      agent.y = SCENE_ZONES.pond.cy;
       stepAgent(agent, 'swimmer', SCENE_ZONES, DT, mulberry32(59));
       if (agent.legDir !== prevLegDir) strokes++;
       prevLegDir = agent.legDir as 1 | -1;
@@ -313,6 +322,8 @@ describe('gait', () => {
     agent.stepping = true;
     agent.stepT = 0;
     agent.pauseT = 0;
+    agent.speedJitter = 1;
+    agent.moveT = WALK_ACCEL_TIME;
     const speeds: number[] = [];
     for (let i = 0; i < 40; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
@@ -323,6 +334,98 @@ describe('gait', () => {
       expect(speed).toBeGreaterThan(6 * 0.99);
       expect(speed).toBeLessThan(6 * 1.01);
     }
+  });
+
+  it('eases into a walk when resuming movement', () => {
+    const rng = mulberry32(17);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.x = 40;
+    agent.y = 60;
+    agent.mode = 'move';
+    agent.goal = { x: 90, y: 60 };
+    agent.stepping = true;
+    agent.stepT = 0;
+    agent.moveT = 0;
+    agent.pauseT = 0;
+    agent.speedJitter = 1;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+    const early = Math.hypot(agent.vx, agent.vy);
+    expect(early).toBeGreaterThan(6 * WALK_ACCEL_START * 0.9);
+    expect(early).toBeLessThan(6 * 0.8);
+    agent.moveT = WALK_ACCEL_TIME + 1;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+    expect(Math.hypot(agent.vx, agent.vy)).toBeGreaterThan(6 * 0.99);
+  });
+
+  it('gives each agent an individual cruise speed', () => {
+    for (const seed of [3, 5, 7, 11]) {
+      const agent = createAgent('flyer', SCENE_ZONES, mulberry32(seed));
+      expect(agent.speedJitter).toBeGreaterThanOrEqual(SPEED_JITTER_MIN);
+      expect(agent.speedJitter).toBeLessThanOrEqual(SPEED_JITTER_MAX);
+    }
+    const a = createAgent('flyer', SCENE_ZONES, mulberry32(3));
+    const b = createAgent('flyer', SCENE_ZONES, mulberry32(9));
+    expect(a.speedJitter).not.toBe(b.speedJitter);
+  });
+
+  it('eases speed when closing on a goal and cruises when far away', () => {
+    const rng = mulberry32(11);
+    const near = createAgent('flyer', SCENE_ZONES, rng);
+    const far = createAgent('flyer', SCENE_ZONES, mulberry32(13));
+    for (const agent of [near, far]) agent.speedJitter = 1;
+    for (let i = 0; i < 60 * 3; i++) {
+      near.mode = 'move';
+      near.goal = { x: SCENE_ZONES.pond.cx, y: SCENE_ZONES.pond.cy };
+      near.x = SCENE_ZONES.pond.cx - 8;
+      near.y = SCENE_ZONES.pond.cy;
+      far.mode = 'move';
+      far.goal = { x: SCENE_ZONES.pond.cx, y: SCENE_ZONES.pond.cy };
+      far.x = SCENE_ZONES.pond.cx - 40;
+      far.y = SCENE_ZONES.pond.cy;
+      stepAgent(near, 'flyer', SCENE_ZONES, DT, mulberry32(21));
+      stepAgent(far, 'flyer', SCENE_ZONES, DT, mulberry32(23));
+    }
+    expect(Math.abs(near.vx)).toBeLessThan(11 * 0.85);
+    expect(Math.abs(near.vx)).toBeGreaterThan(11 * 0.4);
+    expect(Math.abs(far.vx)).toBeGreaterThan(11 * 0.95);
+  });
+
+  it('banks flyers into their turns and leaves walkers level', () => {
+    const flyer = createAgent('flyer', SCENE_ZONES, mulberry32(5));
+    flyer.vx = 4;
+    expect(gaitBank(flyer)).toBeCloseTo(4 * FLYER_BANK_RATE, 5);
+    flyer.vx = 40;
+    expect(gaitBank(flyer)).toBe(FLYER_BANK_MAX);
+    flyer.vx = -40;
+    expect(gaitBank(flyer)).toBe(-FLYER_BANK_MAX);
+    const walker = createAgent('walker', SCENE_ZONES, mulberry32(7));
+    walker.vx = 4;
+    expect(gaitBank(walker)).toBe(0);
+  });
+
+  it('gives non-walkers an eased turn instead of an instant flip', () => {
+    const rng = mulberry32(15);
+    const agent = createAgent('swimmer', SCENE_ZONES, rng);
+    agent.mode = 'move';
+    agent.goal = { x: SCENE_ZONES.pond.cx + 8, y: SCENE_ZONES.pond.cy };
+    agent.x = SCENE_ZONES.pond.cx;
+    agent.y = SCENE_ZONES.pond.cy;
+    agent.facing = -1 as 1 | -1;
+    agent.vx = -1;
+    let turned = false;
+    for (let i = 0; i < 60; i++) {
+      const before = agent.facing;
+      stepAgent(agent, 'swimmer', SCENE_ZONES, DT, rng);
+      agent.x = SCENE_ZONES.pond.cx;
+      agent.y = SCENE_ZONES.pond.cy;
+      if (before === -1 && agent.facing === 1) {
+        turned = true;
+        break;
+      }
+    }
+    expect(turned).toBe(true);
+    expect(agent.turnT).toBeGreaterThan(0);
+    expect(gaitFacing(agent)).toBeLessThan(1);
   });
 
   it('locks leg flips to distance traveled, not the clock', () => {

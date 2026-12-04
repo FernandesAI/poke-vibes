@@ -9,6 +9,7 @@ import {
   flapSquash,
   gaitBob,
   gaitFacing,
+  gaitBank,
   gaitLegs,
   gaitSquash,
   mulberry32,
@@ -282,7 +283,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const flap = flapSquash(profile, t);
         const paddle = swimmer ? gaitLegs(rt.agent) : null;
         const tilt = paddle ? ` skewX(${(paddle.skew * 0.45).toFixed(2)}deg)` : '';
-        img.style.transform = `scale(${rt.agent.facing}, ${(breathe * flap).toFixed(3)})${tilt}`;
+        const bank = profile === 'flyer' ? gaitBank(rt.agent) : 0;
+        const bankTf = bank ? ` rotate(${bank.toFixed(2)}deg)` : '';
+        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap).toFixed(3)})${tilt}${bankTf}`;
         if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }
