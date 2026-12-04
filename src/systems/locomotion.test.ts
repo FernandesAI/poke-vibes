@@ -20,6 +20,9 @@ import {
   HOP_VY_MIN,
   hopperStretch,
   mulberry32,
+  gaitMicro,
+  MICRO_DURATION_MAX,
+  MICRO_DURATION_MIN,
   SCENE_ZONES,
   SPEED_JITTER_MAX,
   SPEED_JITTER_MIN,
@@ -673,5 +676,64 @@ describe('hopper variable impulse', () => {
     expect(hopperStretch(agent)).toBeCloseTo(1 - HOP_STRETCH_MAX, 5);
     agent.mode = 'idle';
     expect(hopperStretch(agent)).toBe(1);
+  });
+});
+
+describe('idle micro-behaviors', () => {
+  const DT = 1 / 60;
+  const always = () => 0;
+
+  it('starts a peck for grounded profiles while idle', () => {
+    for (const profile of ['walker', 'hopper'] as const) {
+      const rng = mulberry32(11);
+      const agent = createAgent(profile, SCENE_ZONES, rng);
+      agent.mode = 'idle';
+      agent.timer = 999;
+      stepAgent(agent, profile, SCENE_ZONES, DT, always);
+      expect(agent.micro).toBe('peck');
+      expect(agent.microT).toBeGreaterThanOrEqual(MICRO_DURATION_MIN - 0.001);
+      expect(agent.microT).toBeLessThanOrEqual(MICRO_DURATION_MAX + 0.001);
+    }
+  });
+
+  it('never pecks for airborne profiles', () => {
+    for (const profile of ['flyer', 'floater', 'swimmer'] as const) {
+      const rng = mulberry32(12);
+      const agent = createAgent(profile, SCENE_ZONES, rng);
+      agent.mode = 'idle';
+      agent.timer = 999;
+      stepAgent(agent, profile, SCENE_ZONES, DT, always);
+      expect(agent.micro).toBeNull();
+    }
+  });
+
+  it('decays the peck and clears it when done', () => {
+    const rng = mulberry32(13);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'idle';
+    agent.timer = 999;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, always);
+    expect(agent.micro).toBe('peck');
+    for (let i = 0; i < 60 * 2; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, () => 0.99);
+    }
+    expect(agent.micro).toBeNull();
+    expect(agent.microT).toBe(0);
+  });
+
+  it('gaitMicro rises and falls inside the peck window', () => {
+    const rng = mulberry32(14);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    expect(gaitMicro(agent)).toBe(0);
+    agent.micro = 'peck';
+    agent.microDur = 0.6;
+    agent.microT = 0.6;
+    expect(gaitMicro(agent)).toBeCloseTo(0, 5);
+    agent.microT = 0.3;
+    expect(gaitMicro(agent)).toBeCloseTo(1, 5);
+    agent.microT = 0.15;
+    expect(gaitMicro(agent)).toBeCloseTo(Math.sin(Math.PI * 0.75), 5);
+    agent.microT = 0;
+    expect(gaitMicro(agent)).toBe(0);
   });
 });

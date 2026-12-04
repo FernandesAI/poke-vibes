@@ -13,7 +13,10 @@ import {
   gaitLegs,
   gaitSquash,
   mulberry32,
+  gaitMicro,
   hopperStretch,
+  MICRO_PECK_DIP,
+  MICRO_PECK_ROT,
   PROFILE_SPECS,
   SCENE_ZONES,
   stepAgent,
@@ -260,13 +263,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const scale = spriteScale(speciesId);
       wrapper.style.transform = `translate(${px}px, ${py}px) scale(${scale.toFixed(3)})`;
       const breathe = rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
+      const microAmp = gaitMicro(rt.agent);
+      const microTf = microAmp > 0 ? ` rotate(${(rt.agent.facing * microAmp * MICRO_PECK_ROT).toFixed(2)}deg) translate(0, ${(microAmp * MICRO_PECK_DIP).toFixed(2)}px)` : '';
       const content = contentRef.current;
       if (walker) {
         const facing = gaitFacing(rt.agent);
         const squash = gaitSquash(rt.agent) * breathe;
         const widen = 1 + (1 - squash) * 0.5;
         const leg = gaitLegs(rt.agent);
-        const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)`;
+        const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)${microTf}`;
         img.style.transform = bodyTf;
         if (legs) {
           legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
@@ -287,7 +292,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const bank = profile === 'flyer' ? gaitBank(rt.agent) : 0;
         const bankTf = bank ? ` rotate(${bank.toFixed(2)}deg)` : '';
         const stretch = profile === 'hopper' ? hopperStretch(rt.agent) : 1;
-        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch).toFixed(3)})${tilt}${bankTf}`;
+        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch).toFixed(3)})${tilt}${bankTf}${microTf}`;
         if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }
