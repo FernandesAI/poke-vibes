@@ -422,3 +422,11 @@ export function bobOffset(profile: LocomotionProfile, timeSec: number): number {
   if (spec.bobAmp === 0) return 0;
   return Math.sin((timeSec * Math.PI * 2) / spec.bobPeriod) * spec.bobAmp;
 }
+
+export const FLAP_PERIOD = 0.5;
+export const FLAP_AMPLITUDE = 0.05;
+
+export function flapSquash(profile: LocomotionProfile, timeSec: number): number {
+  if (profile !== 'flyer') return 1;
+  return 1 + FLAP_AMPLITUDE * Math.sin((timeSec * Math.PI * 2) / FLAP_PERIOD);
+}

@@ -6,6 +6,7 @@ import { game } from '../game';
 import {
   bobOffset,
   createAgent,
+  flapSquash,
   gaitBob,
   gaitFacing,
   gaitLegs,
@@ -72,6 +73,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
 
     const prevLegDir: number[] = residents.map(() => 1);
+    const prevModes: string[] = residents.map(() => 'idle');
+    const rippleT: number[] = residents.map(() => 0);
     let raf = 0;
     let last = performance.now();
 
@@ -84,7 +87,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       agentsRef.current.forEach((agent, i) => {
         const view = residents[i];
         if (!view) return;
+        const wasMode = prevModes[i];
         stepAgent(agent, view.profile, SCENE_ZONES, dt, rng);
+        prevModes[i] = agent.mode;
         const wrapper = wrappersRef.current[i];
         const img = spritesRef.current[i];
         if (!wrapper || !img) return;
@@ -117,7 +122,25 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           }
           prevLegDir[i] = agent.legDir;
         } else {
-          img.style.transform = `scale(${agent.facing}, ${breathe.toFixed(3)})`;
+          const flap = flapSquash(view.profile, t);
+          img.style.transform = `scale(${agent.facing}, ${(breathe * flap).toFixed(3)})`;
+          const content = contentRef.current;
+          if (content && view.profile === 'hopper' && wasMode === 'hop-air' && agent.mode !== 'hop-air') {
+            spawnDust(content, px, Math.round((agent.y / 100) * height), 0, true);
+          }
+          if (content && view.profile === 'swimmer') {
+            if (agent.mode === 'move') {
+              const next = (rippleT[i] ?? 0) + dt;
+              if (next >= 0.6) {
+                rippleT[i] = 0;
+                spawnRipple(content, px, Math.round((agent.y / 100) * height));
+              } else {
+                rippleT[i] = next;
+              }
+            } else {
+              rippleT[i] = 0;
+            }
+          }
         }
         wrapper.classList.toggle('napping', agent.mode === 'nap');
         wrapper.classList.toggle('airborne', agent.mode === 'hop-air' || view.profile === 'flyer' || view.profile === 'floater');
@@ -207,14 +230,23 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   );
 }
 
-function spawnDust(container: HTMLElement, px: number, py: number, kick: number): void {
+function spawnDust(container: HTMLElement, px: number, py: number, kick: number, soft = false): void {
   const dust = document.createElement('div');
-  dust.className = 'dust';
+  dust.className = soft ? 'dust soft' : 'dust';
   dust.style.left = `${px}px`;
   dust.style.top = `${py}px`;
   dust.style.setProperty('--kick', `${kick}px`);
   container.appendChild(dust);
   window.setTimeout(() => dust.remove(), 600);
+}
+
+function spawnRipple(container: HTMLElement, px: number, py: number): void {
+  const ripple = document.createElement('div');
+  ripple.className = 'ripple';
+  ripple.style.left = `${px}px`;
+  ripple.style.top = `${py}px`;
+  container.appendChild(ripple);
+  window.setTimeout(() => ripple.remove(), 900);
 }
 
 function spawnFloater(parent: HTMLElement, text: string, lucky: boolean): void {

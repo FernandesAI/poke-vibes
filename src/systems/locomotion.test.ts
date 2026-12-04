@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   bobOffset,
   createAgent,
+  FLAP_PERIOD,
+  flapSquash,
   gaitBob,
   gaitFacing,
   gaitLegs,
@@ -418,5 +420,20 @@ describe('bobOffset', () => {
     expect(a).toBe(0);
     expect(b).toBeCloseTo(2.2, 5);
     expect(c).toBeCloseTo(-2.2, 5);
+  });
+});
+
+describe('flapSquash', () => {
+  it('is neutral for non-flyers', () => {
+    for (const profile of ['walker', 'hopper', 'floater', 'swimmer'] as const) {
+      expect(flapSquash(profile, 0.13)).toBe(1);
+    }
+  });
+
+  it('oscillates at the flap period for flyers', () => {
+    expect(flapSquash('flyer', 0)).toBe(1);
+    expect(flapSquash('flyer', FLAP_PERIOD / 4)).toBeCloseTo(1.05, 5);
+    expect(flapSquash('flyer', (3 * FLAP_PERIOD) / 4)).toBeCloseTo(0.95, 5);
+    expect(flapSquash('flyer', FLAP_PERIOD)).toBeCloseTo(1, 5);
   });
 });
