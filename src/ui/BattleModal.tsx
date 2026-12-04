@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
-import { hpStage } from '../systems/battle';
+import { hpStage, STATUS_CHIP } from '../systems/battle';
 import { spriteUrls } from '../sprites/registry';
 import { spriteScale } from '../data/pokedex';
 
@@ -31,6 +31,9 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
     <div class={`battle-info ${ally ? 'ally-info' : 'foe-info'}`}>
       <strong>
         {combatant.name} <span class="battle-lv">Lv {combatant.level}</span>
+        {combatant.status && (
+          <span class={`battle-status status-${combatant.status}`}>{STATUS_CHIP[combatant.status]}</span>
+        )}
       </strong>
       <div class="bar hp">
         <div class={`fill stage-${hpStage(pct)}`} style={{ width: `${pct}%` }} />

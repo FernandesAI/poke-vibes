@@ -8,6 +8,9 @@ export interface BattleMove {
   name: string;
   power: number;
   type: PokemonType;
+  priority?: number;
+  highCrit?: boolean;
+  statusInflict?: BattleStatus;
 }
 
 export interface BattleCombatant {
@@ -22,7 +25,16 @@ export interface BattleCombatant {
   speed: number;
   moves: BattleMove[];
   shiny: boolean;
+  status: BattleStatus | null;
 }
+
+export type BattleStatus = 'paralysis' | 'burn' | 'poison';
+
+export const STATUS_CHIP: Record<BattleStatus, string> = {
+  paralysis: 'PAR',
+  burn: 'BRN',
+  poison: 'PSN',
+};
 
 export type BattleOutcome = 'won' | 'lost' | 'caught' | 'ran';
 
@@ -75,22 +87,22 @@ export const BASE_STATS: Record<number, { hp: number; attack: number; defense: n
 
 const TYPE_MOVES: Record<string, BattleMove> = {
   grass: { id: 'vine-whip', name: 'Vine Whip', power: 45, type: 'grass' },
-  fire: { id: 'ember', name: 'Ember', power: 40, type: 'fire' },
+  fire: { id: 'ember', name: 'Ember', power: 40, type: 'fire', statusInflict: 'burn' },
   water: { id: 'water-gun', name: 'Water Gun', power: 40, type: 'water' },
-  electric: { id: 'thundershock', name: 'Thunder Shock', power: 40, type: 'electric' },
-  poison: { id: 'acid', name: 'Acid', power: 40, type: 'poison' },
+  electric: { id: 'thundershock', name: 'Thunder Shock', power: 40, type: 'electric', statusInflict: 'paralysis' },
+  poison: { id: 'acid', name: 'Acid', power: 40, type: 'poison', statusInflict: 'poison' },
   flying: { id: 'gust', name: 'Gust', power: 40, type: 'flying' },
-  fighting: { id: 'karate-chop', name: 'Karate Chop', power: 50, type: 'fighting' },
+  fighting: { id: 'karate-chop', name: 'Karate Chop', power: 50, type: 'fighting', highCrit: true },
   ground: { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground' },
-  normal: { id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal' },
+  normal: { id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal', priority: 1 },
 };
 
 const TACKLE: BattleMove = { id: 'tackle', name: 'Tackle', power: 40, type: 'normal' };
 
 const EFFECTIVENESS: Partial<Record<PokemonType, Partial<Record<PokemonType, number>>>> = {
   fire: { grass: 2, water: 0.5, fire: 0.5 },
-  water: { fire: 2, water: 0.5, grass: 0.5 },
-  grass: { water: 2, fire: 0.5, grass: 0.5, flying: 0.5, poison: 0.5 },
+  water: { fire: 2, water: 0.5, grass: 0.5, ground: 2 },
+  grass: { water: 2, fire: 0.5, grass: 0.5, flying: 0.5, poison: 0.5, ground: 2 },
   electric: { water: 2, flying: 2, grass: 0.5, electric: 0.5, ground: 0 },
   flying: { grass: 2, fighting: 2, electric: 0.5 },
   fighting: { normal: 2, poison: 0.5, flying: 0.5 },
@@ -102,8 +114,12 @@ const EFFECTIVENESS: Partial<Record<PokemonType, Partial<Record<PokemonType, num
 export const CATCH_HP_WEIGHT = 0.7;
 export const CATCH_BASE = 0.8;
 export const CRIT_CHANCE = 1 / 16;
+export const HIGH_CRIT_CHANCE = 1 / 8;
 export const STAB_MULTIPLIER = 1.5;
 export const CRIT_MULTIPLIER = 1.5;
+export const STATUS_CHANCE = 0.1;
+export const FULL_PARALYSIS_CHANCE = 0.25;
+export const STATUS_TICK_DIVISOR = 8;
 
 export function moveEffectiveness(moveType: PokemonType, defenderTypes: PokemonType[]): number {
   const chart = EFFECTIVENESS[moveType] ?? {};
@@ -119,6 +135,17 @@ function effectivenessLabel(eff: number): string | null {
   if (eff >= 2) return "It's super effective!";
   if (eff <= 0.5) return "It's not very effective\u2026";
   return null;
+}
+
+export function effectiveSpeed(combatant: BattleCombatant): number {
+  return combatant.status === 'paralysis' ? Math.floor(combatant.speed / 2) : combatant.speed;
+}
+
+export function canReceiveStatus(combatant: BattleCombatant, status: BattleStatus): boolean {
+  if (combatant.status) return false;
+  if (status === 'burn') return !combatant.types.includes('fire');
+  if (status === 'poison') return !combatant.types.includes('poison');
+  return true;
 }
 
 export function statAtLevel(base: number, level: number): number {
@@ -155,6 +182,7 @@ export function makeCombatant(speciesId: number, level: number, shiny = false, n
     speed: statAtLevel(stats.speed, level),
     moves: movesFor(types.length > 0 ? types : ['normal']),
     shiny,
+    status: null,
   };
 }
 
@@ -193,20 +221,89 @@ function pushLog(state: BattleState, line: string): void {
 function computeDamage(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng): { damage: number; eff: number; crit: boolean } {
   const eff = moveEffectiveness(move.type, defender.types);
   const stab = attacker.types.includes(move.type) ? STAB_MULTIPLIER : 1;
-  const crit = rng() < CRIT_CHANCE;
+  const crit = rng() < (move.highCrit ? HIGH_CRIT_CHANCE : CRIT_CHANCE);
   const random = 0.85 + 0.15 * rng();
-  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * attacker.attack) / Math.max(1, defender.defense) / 50) + 2;
+  const attack = attacker.status === 'burn' ? Math.max(1, Math.floor(attacker.attack / 2)) : attacker.attack;
+  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * attack) / Math.max(1, defender.defense) / 50) + 2;
   const total = Math.floor(base * eff * stab * random * (crit ? CRIT_MULTIPLIER : 1));
   return { damage: Math.max(1, total), eff, crit };
 }
 
-function applyMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string): void {
+function statusMessage(target: BattleCombatant, status: BattleStatus, wild: boolean): string {
+  const name = wild ? `The wild ${target.name}` : target.name;
+  if (status === 'paralysis') return `${name} is paralyzed! It may be unable to move!`;
+  if (status === 'burn') return `${name} was burned!`;
+  return `${name} was poisoned!`;
+}
+
+function applyMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
   pushLog(state, `${label} used ${move.name}!`);
   const { damage, eff, crit } = computeDamage(attacker, defender, move, rng);
   defender.hp = Math.max(0, defender.hp - damage);
   if (crit) pushLog(state, 'A critical hit!');
   const line = effectivenessLabel(eff);
   if (line) pushLog(state, line);
+  if (defender.hp > 0 && move.statusInflict && rng() < STATUS_CHANCE && canReceiveStatus(defender, move.statusInflict)) {
+    defender.status = move.statusInflict;
+    pushLog(state, statusMessage(defender, move.statusInflict, defenderIsWild));
+  }
+}
+
+function actWithMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
+  if (attacker.status === 'paralysis' && rng() < FULL_PARALYSIS_CHANCE) {
+    pushLog(state, `${label} is paralyzed! It can't move!`);
+    return;
+  }
+  applyMove(state, attacker, defender, move, rng, label, defenderIsWild);
+}
+
+function faintWild(state: BattleState): void {
+  state.wildFainted = true;
+  pushLog(state, `The wild ${state.wild.name} is resting peacefully\u2026`);
+  pushLog(state, 'Throw a Pok\u00e9 Ball if you want it to join you, or let it be.');
+}
+
+function faintPlayer(state: BattleState): void {
+  pushLog(state, `${state.player.name} is resting\u2026 The Ranger ends the spar.`);
+  state.over = true;
+  state.outcome = 'lost';
+}
+
+function statusTickDamage(combatant: BattleCombatant): number {
+  return Math.max(1, Math.floor(combatant.maxHp / STATUS_TICK_DIVISOR));
+}
+
+function tickStatuses(state: BattleState): void {
+  if (state.over) return;
+  if (state.wild.status && state.wild.hp > 0) {
+    state.wild.hp = Math.max(0, state.wild.hp - statusTickDamage(state.wild));
+    pushLog(state, state.wild.status === 'poison' ? `The wild ${state.wild.name} is hurt by poison!` : `The wild ${state.wild.name} is hurt by its burn!`);
+    if (state.wild.hp <= 0) {
+      faintWild(state);
+      return;
+    }
+  }
+  if (state.player.status && state.player.hp > 0) {
+    state.player.hp = Math.max(0, state.player.hp - statusTickDamage(state.player));
+    pushLog(state, state.player.status === 'poison' ? `${state.player.name} is hurt by poison!` : `${state.player.name} is hurt by its burn!`);
+    if (state.player.hp <= 0) faintPlayer(state);
+  }
+}
+
+function pickWildMove(state: BattleState, rng: Rng): BattleMove | undefined {
+  const moves = state.wild.moves;
+  if (moves.length === 0) return undefined;
+  return moves[Math.floor(rng() * moves.length)] ?? moves[0];
+}
+
+function playerFirst(player: BattleCombatant, playerMove: BattleMove, wild: BattleCombatant, wildMove: BattleMove, rng: Rng): boolean {
+  const playerPriority = playerMove.priority ?? 0;
+  const wildPriority = wildMove.priority ?? 0;
+  if (playerPriority !== wildPriority) return playerPriority > wildPriority;
+  const playerSpeed = effectiveSpeed(player);
+  const wildSpeed = effectiveSpeed(wild);
+  if (playerSpeed !== wildSpeed) return playerSpeed > wildSpeed;
+  return rng() < 0.5;
 }
 
 export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, hasBalls: boolean): BattleState {
@@ -243,13 +340,41 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
   if (action.kind === 'move') {
     const move = next.player.moves[action.index];
     if (!move) return next;
-    applyMove(next, next.player, next.wild, move, rng, next.player.name);
-    if (next.wild.hp <= 0) {
-      next.wildFainted = true;
-      pushLog(next, `The wild ${next.wild.name} is resting peacefully\u2026`);
-      pushLog(next, 'Throw a Pok\u00e9 Ball if you want it to join you, or let it be.');
+    const wildMove = pickWildMove(next, rng);
+    if (!wildMove) {
+      actWithMove(next, next.player, next.wild, move, rng, next.player.name, true);
+      if (next.wild.hp <= 0) faintWild(next);
       return next;
     }
+    const playerGoesFirst = playerFirst(next.player, move, next.wild, wildMove, rng);
+    const sequence: Array<'player' | 'wild'> = playerGoesFirst ? ['player', 'wild'] : ['wild', 'player'];
+    for (const side of sequence) {
+      if (side === 'player') {
+        if (next.wild.hp <= 0) break;
+        actWithMove(next, next.player, next.wild, move, rng, next.player.name, true);
+        if (next.wild.hp <= 0) {
+          faintWild(next);
+          return next;
+        }
+        if (next.player.hp <= 0) {
+          faintPlayer(next);
+          return next;
+        }
+      } else {
+        if (next.player.hp <= 0) break;
+        actWithMove(next, next.wild, next.player, wildMove, rng, `Wild ${next.wild.name}`, false);
+        if (next.player.hp <= 0) {
+          faintPlayer(next);
+          return next;
+        }
+        if (next.wild.hp <= 0) {
+          faintWild(next);
+          return next;
+        }
+      }
+    }
+    tickStatuses(next);
+    return next;
   } else if (action.kind === 'ball') {
     if (!hasBalls) {
       pushLog(next, 'No Poké Balls left!');
@@ -265,7 +390,7 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
     }
     pushLog(next, `Oh no! ${next.wild.name} broke free!`);
   } else {
-    const runChance = Math.min(0.9, Math.max(0.25, 0.4 + (next.player.speed - next.wild.speed) / 100));
+    const runChance = Math.min(0.9, Math.max(0.25, 0.4 + (effectiveSpeed(next.player) - next.wild.speed) / 100));
     if (rng() < runChance) {
       pushLog(next, 'You got away safely!');
       next.over = true;
@@ -279,15 +404,15 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
 }
 
 function wildTurn(state: BattleState, rng: Rng): BattleState {
-  const moveIndex = Math.floor(rng() * state.wild.moves.length);
-  const move = state.wild.moves[moveIndex];
-  if (!move) return state;
-  applyMove(state, state.wild, state.player, move, rng, `Wild ${state.wild.name}`);
-  if (state.player.hp <= 0) {
-    pushLog(state, `${state.player.name} is resting\u2026 The Ranger ends the spar.`);
-    state.over = true;
-    state.outcome = 'lost';
+  const move = pickWildMove(state, rng);
+  if (move) {
+    actWithMove(state, state.wild, state.player, move, rng, `Wild ${state.wild.name}`, false);
+    if (state.player.hp <= 0) {
+      faintPlayer(state);
+      return state;
+    }
   }
+  tickStatuses(state);
   return state;
 }
 
