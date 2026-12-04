@@ -17,7 +17,7 @@ import {
   type Agent,
   type LocomotionProfile,
 } from '../systems/locomotion';
-import { stepZoom } from '../systems/zoom';
+import { stepZoom, zoomLabel } from '../systems/zoom';
 
 interface ResidentView {
   speciesId: number;
@@ -34,9 +34,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const shadowsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const agentsRef = useRef<Agent[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
+  const zoomBadgeRef = useRef<HTMLSpanElement>(null);
+  const zoomRef = useRef(1);
   const sizeRef = useRef({ width: 0, height: 0 });
   const [hour] = useState(() => new Date().getHours());
-  const [zoom, setZoom] = useState(1);
   const isNight = hour >= 20 || hour < 6;
 
   const residents: ResidentView[] = save.residents.map((r) => ({
@@ -48,17 +49,6 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
 
   useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      setZoom((z) => stepZoom(z, e.deltaY));
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, []);
-
-  useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
@@ -68,6 +58,23 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     };
     measure();
     window.addEventListener('resize', measure);
+
+    const applyZoom = () => {
+      const content = contentRef.current;
+      const badge = zoomBadgeRef.current;
+      if (content) content.style.transform = `scale(${zoomRef.current})`;
+      if (badge) badge.textContent = zoomLabel(zoomRef.current);
+    };
+    applyZoom();
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const next = stepZoom(zoomRef.current, e.deltaY);
+      if (next === zoomRef.current) return;
+      zoomRef.current = next;
+      applyZoom();
+    };
+    container.addEventListener('wheel', onWheel, { passive: false });
 
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
@@ -152,6 +159,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', measure);
+      container.removeEventListener('wheel', onWheel);
     };
   }, [residentKey, residents.length]);
 
@@ -187,7 +195,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       ref={containerRef}
       title="Scroll to zoom"
     >
-      <div class="scene-content" style={{ transform: `scale(${zoom})` }} ref={contentRef}>
+      <div class="scene-content" ref={contentRef}>
         <div class="sun-moon" aria-hidden="true" />
         <Pond />
         <button class="ball-pile" aria-label="Gather Poké Balls" onClick={gatherBalls}>
@@ -237,6 +245,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         </div>
       ))}
       </div>
+      <span class="zoom-badge" ref={zoomBadgeRef} aria-hidden="true">
+        ×1.0
+      </span>
     </div>
   );
 }

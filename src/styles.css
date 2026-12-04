@@ -629,3 +629,16 @@ button:hover {
     transform: translate(var(--drift, 0px), -30px) scale(1.25);
   }
 }
+
+.zoom-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  z-index: 6;
+  background: rgba(20, 26, 40, 0.8);
+  color: #fff;
+  border-radius: 8px;
+  font-size: 0.65rem;
+  padding: 1px 6px;
+  pointer-events: none;
+}
