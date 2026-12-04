@@ -63,6 +63,9 @@ export interface Agent {
   strideAcc: number;
   moveT: number;
   speedJitter: number;
+  micro: 'peck' | null;
+  microT: number;
+  microDur: number;
 }
 
 interface ProfileSpec {
@@ -109,6 +112,11 @@ export const WALK_CURIOUS_MAX = 0.9;
 export const IDLE_GLANCE_RATE = 0.15;
 export const STROLL_CHANCE = 0.35;
 export const STROLL_SPAN = 30;
+export const MICRO_CHANCE = 0.1;
+export const MICRO_DURATION_MIN = 0.4;
+export const MICRO_DURATION_MAX = 0.9;
+export const MICRO_PECK_ROT = 8;
+export const MICRO_PECK_DIP = 2.5;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY_MIN = 16;
@@ -184,6 +192,9 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     strideAcc: 0,
     moveT: 0,
     speedJitter: SPEED_JITTER_MIN + rng() * (SPEED_JITTER_MAX - SPEED_JITTER_MIN),
+    micro: null,
+    microT: 0,
+    microDur: 1,
   };
 }
 
@@ -192,6 +203,8 @@ function hopPause(rng: Rng): number {
 }
 
 function beginNap(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
+  agent.micro = null;
+  agent.microT = 0;
   if (profile === 'flyer' || profile === 'floater' || profile === 'swimmer') {
     agent.mode = 'idle';
     agent.timer = PROFILE_SPECS[profile].idleMin + rng() * 2;
@@ -209,6 +222,8 @@ function setFacing(agent: Agent, dir: 1 | -1): void {
 }
 
 function startMove(agent: Agent, profile: LocomotionProfile, zones: SceneZones, rng: Rng): void {
+  agent.micro = null;
+  agent.microT = 0;
   if (profile === 'walker' && rng() < STROLL_CHANCE) {
     const wanderY = zones.groundMinY + rng() * (zones.groundMaxY - zones.groundMinY);
     agent.goal = groundPoint(zones, agent.x + (rng() - 0.5) * STROLL_SPAN, wanderY);
@@ -225,6 +240,8 @@ function startMove(agent: Agent, profile: LocomotionProfile, zones: SceneZones, 
 }
 
 function arrive(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
+  agent.micro = null;
+  agent.microT = 0;
   agent.goal = null;
   agent.vx = 0;
   agent.vy = 0;
@@ -384,6 +401,12 @@ export function gaitSquash(agent: Agent): number {
   return 1 - WALK_STEP_SQUASH * Math.max(0, 1 - toStep / 0.1);
 }
 
+export function gaitMicro(agent: Agent): number {
+  if (agent.micro !== 'peck' || agent.microT <= 0 || agent.mode === 'nap') return 0;
+  const progress = 1 - agent.microT / Math.max(0.001, agent.microDur);
+  return Math.sin(Math.PI * Math.min(1, Math.max(0, progress)));
+}
+
 export function hopperStretch(agent: Agent): number {
   if (agent.profile !== 'hopper' || agent.mode !== 'hop-air') return 1;
   return 1 + clamp(-agent.vy * HOP_STRETCH_RATE, -HOP_STRETCH_MAX, HOP_STRETCH_MAX);
@@ -412,6 +435,8 @@ export function stepAgent(
 ): void {
   agent.lastMode = agent.mode;
   agent.turnT = Math.max(0, agent.turnT - dt);
+  agent.microT = Math.max(0, agent.microT - dt);
+  if (agent.microT === 0) agent.micro = null;
   const spec = PROFILE_SPECS[profile];
 
   switch (agent.mode) {
@@ -419,6 +444,11 @@ export function stepAgent(
       agent.timer -= dt;
       if (rng() < IDLE_GLANCE_RATE * dt) {
         setFacing(agent, agent.facing === 1 ? -1 : 1);
+      }
+      if (agent.microT <= 0 && (profile === 'walker' || profile === 'hopper') && rng() < MICRO_CHANCE * dt) {
+        agent.micro = 'peck';
+        agent.microDur = MICRO_DURATION_MIN + rng() * (MICRO_DURATION_MAX - MICRO_DURATION_MIN);
+        agent.microT = agent.microDur;
       }
       if (agent.timer <= 0) {
         if (rng() < 0.35) {
