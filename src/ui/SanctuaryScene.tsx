@@ -9,7 +9,6 @@ import {
   gaitFacing,
   gaitLegs,
   gaitSquash,
-  gaitWaddle,
   mulberry32,
   SCENE_ZONES,
   stepAgent,
@@ -57,7 +56,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
 
-    const wasStepping: boolean[] = residents.map(() => false);
+    const prevLegDir: number[] = residents.map(() => 1);
     let raf = 0;
     let last = performance.now();
 
@@ -78,33 +77,32 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const bob = walker ? gaitBob(agent) : bobOffset(view.profile, t);
         const px = Math.round((agent.x / 100) * width);
         const py = Math.round(((agent.y + bob) / 100) * height);
-        const tilt = walker ? gaitWaddle(agent) : 0;
-        wrapper.style.transform = `translate(${px}px, ${py}px) rotate(${tilt.toFixed(2)}deg)`;
+        wrapper.style.transform = `translate(${px}px, ${py}px)`;
         const breathe = agent.stepping && agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
         if (walker) {
           const facing = gaitFacing(agent);
           const squash = gaitSquash(agent) * breathe;
           const widen = 1 + (1 - squash) * 0.5;
-          const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)})`;
+          const leg = gaitLegs(agent);
+          const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)`;
           img.style.transform = bodyTf;
           const legs = legsRef.current[i];
           if (legs) {
-            const leg = gaitLegs(agent);
-            legs.style.transform = `${bodyTf} translateX(${(-leg.x).toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
+            legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) scaleX(${leg.flip})`;
           }
           const shadow = shadowsRef.current[i];
           if (shadow) {
             shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
             shadow.style.transform = `scale(${(1 + bob * 0.08).toFixed(3)})`;
           }
-          if (wasStepping[i] && !agent.stepping && agent.mode === 'move') {
+          if (agent.stepping && agent.mode === 'move' && prevLegDir[i] !== agent.legDir) {
             const kick = -agent.facing * (5 + Math.random() * 3);
             spawnDust(container, px, Math.round((agent.y / 100) * height), Math.round(kick));
           }
+          prevLegDir[i] = agent.legDir;
         } else {
           img.style.transform = `scale(${agent.facing}, ${breathe.toFixed(3)})`;
         }
-        wasStepping[i] = agent.stepping;
         wrapper.classList.toggle('napping', agent.mode === 'nap');
         wrapper.classList.toggle('airborne', agent.mode === 'hop-air' || view.profile === 'flyer' || view.profile === 'floater');
       });
