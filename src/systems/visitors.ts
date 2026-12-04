@@ -1,5 +1,6 @@
 import { SPECIES_SEED } from '../data/pokedex';
 import type { Rng } from './locomotion';
+import { rollShiny } from './shiny';
 
 export const VISITOR_FIRST_DELAY_MIN = 10;
 export const VISITOR_FIRST_DELAY_MAX = 20;
@@ -32,7 +33,7 @@ const VISITOR_POOL = Object.values(SPECIES_SEED);
 export function pickVisitor(rng: Rng): VisitorPick {
   const seed = VISITOR_POOL[Math.floor(rng() * VISITOR_POOL.length)];
   if (!seed) return { speciesId: 1, shiny: false };
-  return { speciesId: seed.id, shiny: rng() < VISITOR_SHINY_CHANCE };
+  return { speciesId: seed.id, shiny: rollShiny(rng) };
 }
 
 export function visitorLevel(rng: Rng): number {

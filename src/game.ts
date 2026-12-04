@@ -22,6 +22,7 @@ import {
   devResident,
 } from './systems/dev';
 import { DEV_MODE } from './dev';
+import { setShinyRate } from './systems/shiny';
 import {
   battleRng,
   beginBattle,
@@ -426,6 +427,11 @@ class GameController {
     this.setSave();
     this.emit();
     void saveManager.persist();
+  }
+
+  devSetShinyRate(percent: number): void {
+    if (!DEV_MODE) return;
+    setShinyRate(percent / 100);
   }
 
   devReset(): void {
