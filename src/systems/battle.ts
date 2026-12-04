@@ -78,7 +78,7 @@ export interface BattleState {
   wildFainted: boolean;
 }
 
-export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | { kind: 'run' };
+export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | { kind: 'run' } | { kind: 'switch'; index: number };
 
 export const BASE_STATS: Record<number, { hp: number; attack: number; defense: number; speed: number }> = {
   1: { hp: 45, attack: 49, defense: 49, speed: 45 },
@@ -379,9 +379,19 @@ function playerFirst(player: BattleCombatant, playerMove: BattleMove, wild: Batt
   return rng() < 0.5;
 }
 
+export function switchActive(state: BattleState, incoming: BattleCombatant, rng: Rng): BattleState {
+  const next = clone(state);
+  if (next.over || next.wildFainted) return next;
+  pushLog(next, `Come back, ${next.player.name}!`);
+  pushLog(next, `Go, ${incoming.name}!`);
+  next.player = { ...incoming, stages: { ...incoming.stages } };
+  return wildTurn(next, rng);
+}
+
 export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, hasBalls: boolean): BattleState {
   const next = clone(state);
   if (next.over) return next;
+  if (action.kind === 'switch') return next;
 
   if (next.wildFainted) {
     if (action.kind === 'ball') {

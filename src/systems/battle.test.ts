@@ -23,6 +23,7 @@ import {
   statAtLevel,
   statStageMultiplier,
   STATUS_CHIP,
+  switchActive,
   MAX_STAGE,
   MIN_STAGE,
   type BattleMove,
@@ -440,6 +441,61 @@ describe('poke-engine style auto ai', () => {
     expect(chooseAutoAction(state, false)).toEqual({ kind: 'move', index: 1 });
     wild.stages.accuracy = MIN_STAGE;
     expect(chooseAutoAction(state, false)).toEqual({ kind: 'move', index: 0 });
+  });
+});
+
+describe('switchActive', () => {
+  it('swaps the active combatant and consumes the turn', () => {
+    const state = startedBattle();
+    const incoming = makeCombatant(6, 12, false, 'Blaze');
+    const next = switchActive(state, incoming, mulberry32(7));
+    expect(next.player.name).toBe('Blaze');
+    expect(next.log.some((l) => l.includes('Come back, Bubbles!'))).toBe(true);
+    expect(next.log.some((l) => l.includes('Go, Blaze!'))).toBe(true);
+    expect(next.player.hp).toBeLessThan(next.player.maxHp);
+    expect(next.over).toBe(false);
+  });
+
+  it('does not mutate the outgoing combatant held by the caller', () => {
+    const state = startedBattle();
+    const outgoing = state.player;
+    const incoming = makeCombatant(6, 12, false, 'Blaze');
+    switchActive(state, incoming, mulberry32(7));
+    expect(state.player.name).toBe(outgoing.name);
+    expect(state.player.hp).toBe(outgoing.hp);
+  });
+
+  it('ends the spar when the wild knocks out the newcomer', () => {
+    const state = startedBattle();
+    const incoming = makeCombatant(6, 2, false, 'Blaze');
+    incoming.hp = 1;
+    const next = switchActive(state, incoming, fixedRng([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]));
+    expect(next.over).toBe(true);
+    expect(next.outcome).toBe('lost');
+  });
+
+  it('does nothing when the battle is over', () => {
+    const state = startedBattle();
+    state.over = true;
+    const next = switchActive(state, makeCombatant(6, 12, false, 'Blaze'), mulberry32(7));
+    expect(next.player.name).toBe(state.player.name);
+  });
+
+  it('does nothing while the wild rests', () => {
+    const state = startedBattle();
+    state.wildFainted = true;
+    const next = switchActive(state, makeCombatant(6, 12, false, 'Blaze'), mulberry32(7));
+    expect(next.player.name).toBe(state.player.name);
+  });
+
+  it('carries the newcomer stages and status into the fight', () => {
+    const state = startedBattle();
+    const incoming = makeCombatant(6, 12, false, 'Blaze');
+    incoming.stages.attack = 2;
+    incoming.status = 'burn';
+    const next = switchActive(state, incoming, mulberry32(7));
+    expect(next.player.stages.attack).toBe(2);
+    expect(next.player.status).toBe('burn');
   });
 });
 

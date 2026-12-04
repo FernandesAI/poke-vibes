@@ -129,6 +129,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   }, [auto, battle.over, intro]);
 
   const balls = game.getSnapshot().save.resources.pokeBalls;
+  const partyView = game.battlePartyView();
   const outcome = battle.outcome;
   const resting = !battle.over && battle.wildFainted;
   const cinematic = intro || resting || battle.over;
@@ -233,6 +234,19 @@ export function BattleModal({ battle }: { battle: BattleState }) {
                   <span class="move-power">
                     {move.power} · {move.type}
                   </span>
+                </button>
+              ))}
+            {!resting &&
+              partyView.length > 1 &&
+              partyView.map((member) => (
+                <button
+                  key={member.index}
+                  class={member.active ? 'party-slot party-active' : 'party-slot'}
+                  disabled={auto || intro || member.active}
+                  onClick={() => game.battleAction({ kind: 'switch', index: member.index })}
+                >
+                  {member.active ? `${member.name} is out` : `Switch: ${member.name}`}
+                  <span class="move-power">Lv {member.level}</span>
                 </button>
               ))}
             <button disabled={auto || intro || balls <= 0} onClick={() => game.battleAction({ kind: 'ball' })}>
