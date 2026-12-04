@@ -1086,6 +1086,45 @@ button:hover {
   }
 }
 
+.hover-layer {
+  display: block;
+  animation: hover-bob 2.6s ease-in-out infinite;
+  transform-origin: 50% 60%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+@keyframes hover-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-5px) scale(0.995, 1.012);
+  }
+}
+
+.sway-layer {
+  display: block;
+  animation: swim-sway 2.2s ease-in-out infinite;
+  transform-origin: 50% 70%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+@keyframes swim-sway {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+  30% {
+    transform: translateX(3px) rotate(-1.2deg);
+  }
+  65% {
+    transform: translateX(-3px) rotate(1.2deg);
+  }
+}
+
 .battle-platform {
   border-radius: 50%;
   background: rgba(47, 79, 56, 0.4);
