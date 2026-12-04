@@ -27,6 +27,7 @@ import {
   makeWildEncounter,
   playerTurn,
   type BattleAction,
+  type BattleCombatant,
   type BattleState,
 } from './systems/battle';
 import type { Rng } from './systems/locomotion';
@@ -198,23 +199,46 @@ class GameController {
     return 'petted';
   }
 
-  startScout(): void {
+  private leadResidentIndex(): number {
     const save = saveManager.current;
-    if (!save || save.residents.length === 0 || this.snapshot.battle) return;
+    if (!save || save.residents.length === 0) return -1;
     let leadIndex = 0;
     save.residents.forEach((r, i) => {
       const lead = save.residents[leadIndex];
       if (lead && r.level > lead.level) leadIndex = i;
     });
-    const lead = save.residents[leadIndex];
-    if (!lead) return;
-    const rng = battleRng(Date.now() >>> 0);
-    this.battleRngRef = rng;
+    return save.residents[leadIndex] ? leadIndex : -1;
+  }
+
+  private startBattle(wild: BattleCombatant, leadIndex: number): void {
+    const save = saveManager.current;
+    const lead = save?.residents[leadIndex];
+    if (!save || !lead) return;
+    this.battleRngRef = battleRng(Date.now() >>> 0);
     this.battleLeadIndex = leadIndex;
-    const wild = makeWildEncounter(lead.level, rng);
     const player = makeCombatant(lead.speciesId, lead.level, lead.shiny, lead.nickname);
     this.snapshot.battle = beginBattle(player, wild);
     this.emit();
+  }
+
+  startScout(): void {
+    const save = saveManager.current;
+    if (!save || save.residents.length === 0 || this.snapshot.battle) return;
+    const leadIndex = this.leadResidentIndex();
+    const lead = leadIndex >= 0 ? save.residents[leadIndex] : null;
+    if (!lead) return;
+    const wild = makeWildEncounter(lead.level, battleRng(Date.now() >>> 0));
+    this.startBattle(wild, leadIndex);
+  }
+
+  startWildEncounter(speciesId: number, level: number, shiny: boolean): boolean {
+    const save = saveManager.current;
+    if (!save || save.residents.length === 0 || this.snapshot.battle) return false;
+    const leadIndex = this.leadResidentIndex();
+    const lead = leadIndex >= 0 ? save.residents[leadIndex] : null;
+    if (!lead) return false;
+    this.startBattle(makeCombatant(speciesId, level, shiny), leadIndex);
+    return true;
   }
 
   battleAction(action: BattleAction): void {
