@@ -1,6 +1,7 @@
 import { SPECIES_SEED, type SpeciesSeed } from '../data/pokedex';
 import { KANTO_BASE_STATS } from '../data/kanto';
 import { JOHTO_BASE_STATS } from '../data/johto';
+import { HOENN_BASE_STATS } from '../data/hoenn';
 import { mulberry32, type Rng } from './locomotion';
 
 export type PokemonType =
@@ -109,6 +110,7 @@ export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | 
 export const BASE_STATS: Record<number, { hp: number; attack: number; defense: number; speed: number }> = {
   ...KANTO_BASE_STATS,
   ...JOHTO_BASE_STATS,
+  ...HOENN_BASE_STATS,
   1: { hp: 45, attack: 49, defense: 49, speed: 45 },
   2: { hp: 60, attack: 62, defense: 63, speed: 60 },
   3: { hp: 80, attack: 82, defense: 83, speed: 80 },
