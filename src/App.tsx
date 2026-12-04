@@ -99,7 +99,6 @@ export function App() {
       <DevPanel save={save} />
 
       <div class="actions">
-        <button onClick={() => game.startScout()}>Scout the meadow</button>
         <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
         <button
           onClick={() => {

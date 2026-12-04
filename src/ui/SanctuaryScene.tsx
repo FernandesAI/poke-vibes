@@ -12,19 +12,51 @@ import {
   gaitLegs,
   gaitSquash,
   mulberry32,
+  PROFILE_SPECS,
   SCENE_ZONES,
   stepAgent,
+  WALK_STEP_PERIOD,
   type Agent,
   type LocomotionProfile,
 } from '../systems/locomotion';
 import { updateSpriteView, type SpriteView } from '../systems/facing';
 import { stepZoom, zoomLabel } from '../systems/zoom';
+import {
+  lingerDuration,
+  nextVisitorDelay,
+  pickVisitor,
+  visitorLevel,
+  VISITOR_MAX,
+} from '../systems/visitors';
 
 interface ResidentView {
   speciesId: number;
   level: number;
   shiny: boolean;
   profile: LocomotionProfile;
+}
+
+interface VisitorView extends ResidentView {
+  id: number;
+}
+
+interface AgentVisual {
+  agent: Agent;
+  view: SpriteView;
+  viewAcc: number;
+  prevLegDir: number;
+  prevMode: string;
+  rippleT: number;
+}
+
+interface VisitorRuntime extends AgentVisual {
+  id: number;
+  profile: LocomotionProfile;
+  speciesId: number;
+  shiny: boolean;
+  leaving: boolean;
+  leaveAt: number;
+  exitX: number;
 }
 
 export function SanctuaryScene({ save }: { save: SaveData }) {
@@ -40,6 +72,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const sizeRef = useRef({ width: 0, height: 0 });
   const [hour] = useState(() => new Date().getHours());
   const isNight = hour >= 20 || hour < 6;
+  const [visitors, setVisitors] = useState<VisitorView[]>([]);
+  const visitorsRef = useRef<VisitorView[]>([]);
+  const visitorRuntimesRef = useRef<Map<number, VisitorRuntime>>(new Map());
+  const visitorWrappersRef = useRef<Map<number, HTMLDivElement>>(new Map());
+  const visitorSpritesRef = useRef<Map<number, HTMLImageElement>>(new Map());
+  const visitorLegsRef = useRef<Map<number, HTMLImageElement>>(new Map());
+  const visitorShadowsRef = useRef<Map<number, HTMLSpanElement>>(new Map());
+  const nextVisitorIdRef = useRef(1);
+  const nextSpawnAtRef = useRef(0);
 
   const residents: ResidentView[] = save.residents.map((r) => ({
     speciesId: r.speciesId,
@@ -48,6 +89,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     profile: locomotionOf(r.speciesId),
   }));
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
+
+  const encounterVisitor = (visitor: VisitorView) => {
+    if (!game.startWildEncounter(visitor.speciesId, visitor.level, visitor.shiny)) return;
+    visitorsRef.current = visitorsRef.current.filter((v) => v.id !== visitor.id);
+    visitorRuntimesRef.current.delete(visitor.id);
+    setVisitors(visitorsRef.current);
+  };
 
   useEffect(() => {
     const container = containerRef.current;
@@ -78,7 +126,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     container.addEventListener('wheel', onWheel, { passive: false });
 
     const rng = mulberry32(0x504b45 << (residents.length + 1));
-    agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
+    const residentsRt: AgentVisual[] = residents.map((r) => ({
+      agent: createAgent(r.profile, SCENE_ZONES, rng),
+      view: 'front',
+      viewAcc: 0,
+      prevLegDir: 1,
+      prevMode: 'idle',
+      rippleT: 0,
+    }));
+    agentsRef.current = residentsRt.map((rt) => rt.agent);
 
     for (const r of residents) {
       for (const spriteView of ['front', 'back'] as const) {
@@ -87,11 +143,163 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       }
     }
 
-    const spriteViews: SpriteView[] = residents.map(() => 'front');
-    const viewAcc: number[] = residents.map(() => 0);
-    const prevLegDir: number[] = residents.map(() => 1);
-    const prevModes: string[] = residents.map(() => 'idle');
-    const rippleT: number[] = residents.map(() => 0);
+    nextSpawnAtRef.current = performance.now() + nextVisitorDelay(rng, true) * 1000;
+
+    const despawn = (id: number) => {
+      visitorsRef.current = visitorsRef.current.filter((v) => v.id !== id);
+      visitorRuntimesRef.current.delete(id);
+      setVisitors(visitorsRef.current);
+    };
+
+    const spawnVisitor = (now: number) => {
+      const pick = pickVisitor(rng);
+      const id = nextVisitorIdRef.current++;
+      const profile = locomotionOf(pick.speciesId);
+      const agent = createAgent(profile, SCENE_ZONES, rng);
+      if (profile === 'walker') {
+        const fromLeft = rng() < 0.5;
+        agent.x = fromLeft ? SCENE_ZONES.minX + 2 : SCENE_ZONES.maxX - 2;
+        agent.y = SCENE_ZONES.groundMinY + rng() * (SCENE_ZONES.groundMaxY - SCENE_ZONES.groundMinY);
+        agent.facing = fromLeft ? 1 : -1;
+        agent.mode = 'move';
+        agent.goal = {
+          x: fromLeft ? agent.x + 18 + rng() * 20 : agent.x - 18 - rng() * 20,
+          y: agent.y,
+        };
+        agent.timer = 0;
+      }
+      visitorRuntimesRef.current.set(id, {
+        agent,
+        view: 'front',
+        viewAcc: 0,
+        prevLegDir: 1,
+        prevMode: 'idle',
+        rippleT: 0,
+        id,
+        profile,
+        speciesId: pick.speciesId,
+        shiny: pick.shiny,
+        leaving: false,
+        leaveAt: now + lingerDuration(rng) * 1000,
+        exitX: 0,
+      });
+      visitorsRef.current = [
+        ...visitorsRef.current,
+        {
+          id,
+          speciesId: pick.speciesId,
+          level: visitorLevel(rng),
+          shiny: pick.shiny,
+          profile,
+        },
+      ];
+      setVisitors(visitorsRef.current);
+      for (const spriteView of ['front', 'back'] as const) {
+        const pre = new Image();
+        pre.src = spriteUrls.showdownView(pick.speciesId, pick.shiny, spriteView);
+      }
+      const content = contentRef.current;
+      if (content) spawnFloater(content, `Wild ${speciesName(pick.speciesId)}!`, false);
+      nextSpawnAtRef.current = now + nextVisitorDelay(rng) * 1000;
+    };
+
+    const beginLeaving = (rt: VisitorRuntime) => {
+      rt.leaving = true;
+      if (rt.profile === 'walker') {
+        const midX = (SCENE_ZONES.minX + SCENE_ZONES.maxX) / 2;
+        rt.exitX = rt.agent.x < midX ? SCENE_ZONES.minX - 8 : SCENE_ZONES.maxX + 8;
+      } else {
+        rt.leaveAt = performance.now() + 900;
+      }
+    };
+
+    const stepVisitorExit = (rt: VisitorRuntime, dt: number): boolean => {
+      const agent = rt.agent;
+      agent.mode = 'move';
+      agent.stepping = true;
+      agent.stepT += dt;
+      if (agent.stepT >= WALK_STEP_PERIOD) {
+        agent.stepT -= WALK_STEP_PERIOD;
+        agent.legDir = agent.legDir === 1 ? -1 : 1;
+      }
+      const dir = rt.exitX > agent.x ? 1 : -1;
+      agent.vx = dir * PROFILE_SPECS.walker.maxSpeed * 1.6;
+      agent.vy = 0;
+      agent.x += agent.vx * dt;
+      if (Math.abs(agent.vx) > 0.2) agent.facing = agent.vx > 0 ? 1 : -1;
+      return agent.x <= SCENE_ZONES.minX - 5 || agent.x >= SCENE_ZONES.maxX + 5;
+    };
+
+    const animateAgent = (
+      rt: AgentVisual,
+      profile: LocomotionProfile,
+      speciesId: number,
+      shiny: boolean,
+      wrapper: HTMLDivElement,
+      img: HTMLImageElement,
+      legs: HTMLImageElement | null,
+      shadow: HTMLSpanElement | null,
+      dt: number,
+      t: number,
+      width: number,
+      height: number,
+    ): void => {
+      const wasMode = rt.prevMode;
+      rt.prevMode = rt.agent.mode;
+      const viewState = updateSpriteView(rt.view, rt.agent.vx, rt.agent.vy, rt.viewAcc, dt);
+      rt.view = viewState.view;
+      rt.viewAcc = viewState.acc;
+      const wantSrc = spriteUrls.showdownView(speciesId, shiny, viewState.view);
+      if (img.getAttribute('src') !== wantSrc) img.setAttribute('src', wantSrc);
+      const walker = profile === 'walker';
+      const bob = walker ? gaitBob(rt.agent) : bobOffset(profile, t);
+      const px = Math.round((rt.agent.x / 100) * width);
+      const py = Math.round(((rt.agent.y + bob) / 100) * height);
+      wrapper.style.transform = `translate(${px}px, ${py}px)`;
+      const breathe = rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
+      const content = contentRef.current;
+      if (walker) {
+        const facing = gaitFacing(rt.agent);
+        const squash = gaitSquash(rt.agent) * breathe;
+        const widen = 1 + (1 - squash) * 0.5;
+        const leg = gaitLegs(rt.agent);
+        const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)`;
+        img.style.transform = bodyTf;
+        if (legs) {
+          legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
+          if (legs.getAttribute('src') !== wantSrc) legs.setAttribute('src', wantSrc);
+        }
+        if (shadow) {
+          shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
+          shadow.style.transform = `scale(${(1 + bob * 0.08).toFixed(3)})`;
+        }
+        if (content && rt.agent.stepping && rt.agent.mode === 'move' && rt.prevLegDir !== rt.agent.legDir) {
+          const kick = -rt.agent.facing * (5 + Math.random() * 3);
+          spawnDust(content, px, Math.round((rt.agent.y / 100) * height), Math.round(kick));
+        }
+        rt.prevLegDir = rt.agent.legDir;
+      } else {
+        const flap = flapSquash(profile, t);
+        img.style.transform = `scale(${rt.agent.facing}, ${(breathe * flap).toFixed(3)})`;
+        if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
+          spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
+        }
+        if (content && profile === 'swimmer') {
+          if (rt.agent.mode === 'move') {
+            rt.rippleT += dt;
+            if (rt.rippleT >= 0.6) {
+              rt.rippleT = 0;
+              spawnRipple(content, px, Math.round((rt.agent.y / 100) * height));
+            }
+          } else {
+            rt.rippleT = 0;
+          }
+        }
+      }
+      wrapper.classList.toggle('napping', rt.agent.mode === 'nap');
+      wrapper.classList.toggle('airborne', rt.agent.mode === 'hop-air' || profile === 'flyer' || profile === 'floater');
+    };
+
     let raf = 0;
     let last = performance.now();
 
@@ -101,80 +309,74 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const { width, height } = sizeRef.current;
       const t = now / 1000;
 
-      agentsRef.current.forEach((agent, i) => {
+      residentsRt.forEach((rt, i) => {
         const view = residents[i];
         if (!view) return;
-        const wasMode = prevModes[i];
-        stepAgent(agent, view.profile, SCENE_ZONES, dt, rng);
-        prevModes[i] = agent.mode;
-        const viewState = updateSpriteView(
-          spriteViews[i] ?? 'front',
-          agent.vx,
-          agent.vy,
-          viewAcc[i] ?? 0,
-          dt,
-        );
-        spriteViews[i] = viewState.view;
-        viewAcc[i] = viewState.acc;
-        const wantSrc = spriteUrls.showdownView(view.speciesId, view.shiny, viewState.view);
         const wrapper = wrappersRef.current[i];
         const img = spritesRef.current[i];
         if (!wrapper || !img) return;
-        if (img.getAttribute('src') !== wantSrc) img.setAttribute('src', wantSrc);
-        const walker = view.profile === 'walker';
-        const bob = walker ? gaitBob(agent) : bobOffset(view.profile, t);
-        const px = Math.round((agent.x / 100) * width);
-        const py = Math.round(((agent.y + bob) / 100) * height);
-        wrapper.style.transform = `translate(${px}px, ${py}px)`;
-        const breathe = agent.stepping && agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
-        if (walker) {
-          const facing = gaitFacing(agent);
-          const squash = gaitSquash(agent) * breathe;
-          const widen = 1 + (1 - squash) * 0.5;
-          const leg = gaitLegs(agent);
-          const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)`;
-          img.style.transform = bodyTf;
-          const legs = legsRef.current[i];
-          const legsTf = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
-          if (legs) {
-            legs.style.transform = legsTf;
-          }
-          if (legs && legs.getAttribute('src') !== wantSrc) legs.setAttribute('src', wantSrc);
-          const shadow = shadowsRef.current[i];
-          if (shadow) {
-            shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
-            shadow.style.transform = `scale(${(1 + bob * 0.08).toFixed(3)})`;
-          }
-          if (agent.stepping && agent.mode === 'move' && prevLegDir[i] !== agent.legDir) {
-            const kick = -agent.facing * (5 + Math.random() * 3);
-            const content = contentRef.current;
-            if (content) spawnDust(content, px, Math.round((agent.y / 100) * height), Math.round(kick));
-          }
-          prevLegDir[i] = agent.legDir;
-        } else {
-          const flap = flapSquash(view.profile, t);
-          img.style.transform = `scale(${agent.facing}, ${(breathe * flap).toFixed(3)})`;
-          const content = contentRef.current;
-          if (content && view.profile === 'hopper' && wasMode === 'hop-air' && agent.mode !== 'hop-air') {
-            spawnDust(content, px, Math.round((agent.y / 100) * height), 0, true);
-          }
-          if (content && view.profile === 'swimmer') {
-            if (agent.mode === 'move') {
-              const next = (rippleT[i] ?? 0) + dt;
-              if (next >= 0.6) {
-                rippleT[i] = 0;
-                spawnRipple(content, px, Math.round((agent.y / 100) * height));
-              } else {
-                rippleT[i] = next;
-              }
-            } else {
-              rippleT[i] = 0;
-            }
-          }
-        }
-        wrapper.classList.toggle('napping', agent.mode === 'nap');
-        wrapper.classList.toggle('airborne', agent.mode === 'hop-air' || view.profile === 'flyer' || view.profile === 'floater');
+        stepAgent(rt.agent, view.profile, SCENE_ZONES, dt, rng);
+        animateAgent(
+          rt,
+          view.profile,
+          view.speciesId,
+          view.shiny,
+          wrapper,
+          img,
+          legsRef.current[i] ?? null,
+          shadowsRef.current[i] ?? null,
+          dt,
+          t,
+          width,
+          height,
+        );
       });
+
+      if (
+        residents.length > 0 &&
+        now >= nextSpawnAtRef.current &&
+        visitorsRef.current.length < VISITOR_MAX
+      ) {
+        spawnVisitor(now);
+      }
+
+      for (const visitor of [...visitorsRef.current]) {
+        const rt = visitorRuntimesRef.current.get(visitor.id);
+        if (!rt) continue;
+        const wrapper = visitorWrappersRef.current.get(visitor.id);
+        const img = visitorSpritesRef.current.get(visitor.id);
+        if (!wrapper || !img) continue;
+        if (rt.leaving) {
+          if (visitor.profile === 'walker') {
+            if (stepVisitorExit(rt, dt)) {
+              despawn(visitor.id);
+              continue;
+            }
+          } else if (now >= rt.leaveAt) {
+            despawn(visitor.id);
+            continue;
+          }
+        } else if (now >= rt.leaveAt) {
+          beginLeaving(rt);
+        } else {
+          stepAgent(rt.agent, visitor.profile, SCENE_ZONES, dt, rng);
+        }
+        animateAgent(
+          rt,
+          visitor.profile,
+          visitor.speciesId,
+          visitor.shiny,
+          wrapper,
+          img,
+          visitorLegsRef.current.get(visitor.id) ?? null,
+          visitorShadowsRef.current.get(visitor.id) ?? null,
+          dt,
+          t,
+          width,
+          height,
+        );
+        wrapper.classList.toggle('leaving', rt.leaving && visitor.profile !== 'walker');
+      }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -227,46 +429,94 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           ))}
         </button>
         {residents.map((resident, i) => (
-        <div
-          key={`${resident.speciesId}-${i}`}
-          class={`resident profile-${resident.profile}`}
-          title="Pet"
-          onClick={() => petResident(i)}
-          ref={(el) => {
-            wrappersRef.current[i] = el;
-          }}
-        >
-          <img
+          <div
+            key={`${resident.speciesId}-${i}`}
+            class={`resident profile-${resident.profile}`}
+            title="Pet"
+            onClick={() => petResident(i)}
             ref={(el) => {
-              spritesRef.current[i] = el;
+              wrappersRef.current[i] = el;
             }}
-            src={spriteUrls.showdown(resident.speciesId)}
-            alt={speciesName(resident.speciesId)}
-            class={`${resident.profile === 'walker' ? 'body-layer ' : ''}${resident.shiny ? 'shiny' : ''}`}
-          />
-          {resident.profile === 'walker' && (
-            <span
-              class="foot-shadow"
-              aria-hidden="true"
-              ref={(el) => {
-                shadowsRef.current[i] = el;
-              }}
-            />
-          )}
-          {resident.profile === 'walker' && (
+          >
             <img
               ref={(el) => {
-                legsRef.current[i] = el;
+                spritesRef.current[i] = el;
               }}
               src={spriteUrls.showdown(resident.speciesId)}
-              alt=""
-              aria-hidden="true"
-              class={`leg-layer ${resident.shiny ? 'shiny' : ''}`}
+              alt={speciesName(resident.speciesId)}
+              class={`${resident.profile === 'walker' ? 'body-layer ' : ''}${resident.shiny ? 'shiny' : ''}`}
             />
-          )}
-          <span class="level-badge">Lv {resident.level}</span>
-        </div>
-      ))}
+            {resident.profile === 'walker' && (
+              <span
+                class="foot-shadow"
+                aria-hidden="true"
+                ref={(el) => {
+                  shadowsRef.current[i] = el;
+                }}
+              />
+            )}
+            {resident.profile === 'walker' && (
+              <img
+                ref={(el) => {
+                  legsRef.current[i] = el;
+                }}
+                src={spriteUrls.showdown(resident.speciesId)}
+                alt=""
+                aria-hidden="true"
+                class={`leg-layer ${resident.shiny ? 'shiny' : ''}`}
+              />
+            )}
+            <span class="level-badge">Lv {resident.level}</span>
+          </div>
+        ))}
+        {visitors.map((visitor) => (
+          <div
+            key={`visitor-${visitor.id}`}
+            class={`resident visitor profile-${visitor.profile}`}
+            title="Wild Pokémon — click to engage"
+            onClick={() => encounterVisitor(visitor)}
+            ref={(el) => {
+              if (el) visitorWrappersRef.current.set(visitor.id, el);
+              else visitorWrappersRef.current.delete(visitor.id);
+            }}
+          >
+            <img
+              ref={(el) => {
+                if (el) visitorSpritesRef.current.set(visitor.id, el);
+                else visitorSpritesRef.current.delete(visitor.id);
+              }}
+              src={spriteUrls.showdown(visitor.speciesId)}
+              alt={speciesName(visitor.speciesId)}
+              class={`${visitor.profile === 'walker' ? 'body-layer ' : ''}${visitor.shiny ? 'shiny' : ''}`}
+            />
+            {visitor.profile === 'walker' && (
+              <span
+                class="foot-shadow"
+                aria-hidden="true"
+                ref={(el) => {
+                  if (el) visitorShadowsRef.current.set(visitor.id, el);
+                  else visitorShadowsRef.current.delete(visitor.id);
+                }}
+              />
+            )}
+            {visitor.profile === 'walker' && (
+              <img
+                ref={(el) => {
+                  if (el) visitorLegsRef.current.set(visitor.id, el);
+                  else visitorLegsRef.current.delete(visitor.id);
+                }}
+                src={spriteUrls.showdown(visitor.speciesId)}
+                alt=""
+                aria-hidden="true"
+                class={`leg-layer ${visitor.shiny ? 'shiny' : ''}`}
+              />
+            )}
+            <span class="level-badge">Lv {visitor.level}</span>
+            <span class="visitor-tag" aria-hidden="true">
+              wild
+            </span>
+          </div>
+        ))}
       </div>
       <span class="zoom-badge" ref={zoomBadgeRef} aria-hidden="true">
         ×1.0

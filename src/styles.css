@@ -892,3 +892,39 @@ button:hover {
   font-size: 0.68rem;
   padding: 0.3rem 0.5rem;
 }
+
+.resident.visitor {
+  cursor: pointer;
+}
+
+.resident.visitor img {
+  filter: drop-shadow(0 0 6px rgba(255, 209, 102, 0.55));
+}
+
+.resident.visitor img.shiny {
+  filter: hue-rotate(45deg) saturate(1.4) drop-shadow(0 0 6px rgba(255, 209, 102, 0.55));
+}
+
+.resident.visitor .level-badge {
+  background: rgba(138, 109, 31, 0.9);
+}
+
+.visitor-tag {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 26, 40, 0.85);
+  color: #ffd166;
+  border-radius: 6px;
+  font-size: 0.55rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 5px;
+  pointer-events: none;
+}
+
+.resident.visitor.leaving {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
