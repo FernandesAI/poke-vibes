@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { DEX_PAGE_SIZE, dexPageCount, dexPageLabel, dexPageSlice, GEN_RANGES, inGenRange } from './dexFilters';
+
+describe('dex gen ranges', () => {
+  it('covers all nine generations contiguously', () => {
+    expect(GEN_RANGES).toHaveLength(9);
+    expect(GEN_RANGES[0]).toEqual({ name: 'Kanto', lo: 1, hi: 151 });
+    expect(GEN_RANGES[8]).toEqual({ name: 'Paldea', lo: 906, hi: 1025 });
+    for (let i = 1; i < GEN_RANGES.length; i += 1) {
+      const prev = GEN_RANGES[i - 1];
+      const cur = GEN_RANGES[i];
+      if (!prev || !cur) continue;
+      expect(cur.lo).toBe(prev.hi + 1);
+    }
+  });
+
+  it('places boundary ids in the right generation', () => {
+    expect(inGenRange(1, 0)).toBe(true);
+    expect(inGenRange(151, 0)).toBe(true);
+    expect(inGenRange(152, 0)).toBe(false);
+    expect(inGenRange(152, 1)).toBe(true);
+    expect(inGenRange(494, 4)).toBe(true);
+    expect(inGenRange(649, 4)).toBe(true);
+    expect(inGenRange(722, 6)).toBe(true);
+    expect(inGenRange(905, 7)).toBe(true);
+    expect(inGenRange(906, 8)).toBe(true);
+    expect(inGenRange(1025, 8)).toBe(true);
+  });
+
+  it('rejects out-of-range ids and unknown gen indexes', () => {
+    expect(inGenRange(0, 0)).toBe(false);
+    expect(inGenRange(1026, 8)).toBe(false);
+    expect(inGenRange(1, 9)).toBe(false);
+    expect(inGenRange(1, -1)).toBe(false);
+  });
+});
+
+describe('dex pagination', () => {
+  it('computes page counts', () => {
+    expect(dexPageCount(0)).toBe(1);
+    expect(dexPageCount(1)).toBe(1);
+    expect(dexPageCount(DEX_PAGE_SIZE)).toBe(1);
+    expect(dexPageCount(DEX_PAGE_SIZE + 1)).toBe(2);
+    expect(dexPageCount(1025)).toBe(18);
+  });
+
+  it('slices pages and clamps out-of-range pages', () => {
+    const items = Array.from({ length: 125 }, (_, i) => i);
+    expect(dexPageSlice(items, 0)).toHaveLength(DEX_PAGE_SIZE);
+    expect(dexPageSlice(items, 2)).toHaveLength(5);
+    expect(dexPageSlice(items, 2)[0]).toBe(120);
+    expect(dexPageSlice(items, 99)).toHaveLength(5);
+    expect(dexPageSlice(items, -1)).toHaveLength(DEX_PAGE_SIZE);
+    expect(dexPageSlice([], 0)).toEqual([]);
+  });
+
+  it('labels pages with 1-based inclusive ranges', () => {
+    expect(dexPageLabel(0, 1025)).toBe('1\u201360 of 1025');
+    expect(dexPageLabel(1, 1025)).toBe('61\u2013120 of 1025');
+    expect(dexPageLabel(17, 1025)).toBe('1021\u20131025 of 1025');
+    expect(dexPageLabel(0, 0)).toBe('0 of 0');
+    expect(dexPageLabel(99, 10)).toBe('1\u201310 of 10');
+  });
+});

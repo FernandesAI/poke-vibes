@@ -1,15 +1,36 @@
-import { useState } from 'preact/hooks';
+import { useMemo, useState } from 'preact/hooks';
 import { SPECIES_SEED } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 import { goIconUrl } from '../sprites/go';
 import { spriteUrls } from '../sprites/registry';
+import { dexPageCount, dexPageLabel, dexPageSlice, GEN_RANGES, inGenRange } from './dexFilters';
 
 export type DexArtSource = 'art' | 'go';
 
 export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => void }) {
   const [source, setSource] = useState<DexArtSource>('art');
+  const [gen, setGen] = useState(-1);
+  const [caughtOnly, setCaughtOnly] = useState(false);
+  const [page, setPage] = useState(0);
   const species = Object.values(SPECIES_SEED);
   const caughtCount = save.dex.caught.length;
+
+  const filtered = useMemo(() => {
+    return species.filter((s) => {
+      if (gen >= 0 && !inGenRange(s.id, gen)) return false;
+      const caught = save.dex.caught.includes(s.id);
+      if (caughtOnly && !caught) return false;
+      return true;
+    });
+  }, [gen, caughtOnly, caughtCount]);
+
+  const pages = dexPageCount(filtered.length);
+  const visible = dexPageSlice(filtered, page);
+
+  const pickGen = (index: number) => {
+    setGen(index);
+    setPage(0);
+  };
 
   return (
     <div class="modal-backdrop" onClick={onClose}>
@@ -28,8 +49,21 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
             Pokémon GO
           </button>
         </div>
+        <div class="dex-gen-row">
+          <button class={gen === -1 ? 'active' : ''} onClick={() => pickGen(-1)}>
+            All
+          </button>
+          {GEN_RANGES.map((range, i) => (
+            <button key={range.name} class={gen === i ? 'active' : ''} onClick={() => pickGen(i)}>
+              {range.name}
+            </button>
+          ))}
+          <button class={caughtOnly ? 'active caught-filter' : 'caught-filter'} onClick={() => { setCaughtOnly((c) => !c); setPage(0); }}>
+            ✓ Caught
+          </button>
+        </div>
         <div class="dex-grid">
-          {species.map((s) => {
+          {visible.map((s) => {
             const caught = save.dex.caught.includes(s.id);
             const seen = save.dex.seen.includes(s.id);
             if (!seen && !caught) {
@@ -50,6 +84,17 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
               </div>
             );
           })}
+        </div>
+        <div class="dex-pagination">
+          <button disabled={page <= 0} onClick={() => setPage((p) => Math.max(0, p - 1))} aria-label="Previous page">
+            ‹ Prev
+          </button>
+          <span>
+            {dexPageLabel(page, filtered.length)} · page {Math.min(page + 1, pages)}/{pages}
+          </span>
+          <button disabled={page >= pages - 1} onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} aria-label="Next page">
+            Next ›
+          </button>
         </div>
       </div>
     </div>
