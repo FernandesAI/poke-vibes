@@ -66,6 +66,10 @@ export const BASE_STATS: Record<number, { hp: number; attack: number; defense: n
   258: { hp: 50, attack: 70, defense: 50, speed: 40 },
   259: { hp: 70, attack: 85, defense: 70, speed: 50 },
   260: { hp: 100, attack: 110, defense: 90, speed: 60 },
+  100: { hp: 40, attack: 30, defense: 50, speed: 100 },
+  101: { hp: 60, attack: 50, defense: 70, speed: 150 },
+  10231: { hp: 40, attack: 30, defense: 50, speed: 100 },
+  10232: { hp: 65, attack: 45, defense: 75, speed: 150 },
 };
 
 const TYPE_MOVES: Record<string, BattleMove> = {
