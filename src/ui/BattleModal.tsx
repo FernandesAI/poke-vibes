@@ -15,24 +15,17 @@ import {
   type ImpactEffect,
 } from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
-import { battleSpriteScale, locomotionOf } from '../data/pokedex';
+import { locomotionOf } from '../data/pokedex';
+import { battleInfoWidth, battlePlacement } from './battleLayout';
 
-const FOE_BASE = 120;
-const ALLY_BASE = 136;
-const FOE_FEET = 194;
-
-function spriteSizes(speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
-  const scale = battleSpriteScale(speciesId);
-  const size = Math.round((ally ? ALLY_BASE : FOE_BASE) * scale);
+function spriteSizes(stageWidth: number, speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
+  const { size, scale, sprite } = battlePlacement(stageWidth, speciesId, ally);
   const platW = Math.round((ally ? 168 : 150) * scale);
   const platH = Math.round((ally ? 34 : 30) * scale);
   const overlap = Math.round((ally ? 18 : 24) * scale);
-  const plate: Record<string, string> = ally
-    ? { bottom: '8px', left: '16px' }
-    : { top: `${Math.max(64, FOE_FEET - size - Math.round(6 * scale))}px`, right: '22px' };
   return {
     size,
-    plate,
+    plate: { top: `${sprite.top}px`, left: `${sprite.left}px` },
     platform: { width: `${platW}px`, height: `${platH}px`, marginTop: `-${overlap}px` },
   };
 }
@@ -55,10 +48,10 @@ function TypeChip({ type }: { type: string }) {
   );
 }
 
-function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
+function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant; ally: boolean; infoWidth: number }) {
   const pct = Math.max(0, (combatant.hp / combatant.maxHp) * 100);
   return (
-    <div class={`battle-info ${ally ? 'ally-info' : 'foe-info'}`}>
+    <div class={`battle-info ${ally ? 'ally-info' : 'foe-info'}`} style={({ width: `${infoWidth}px` } as Record<string, string>)}>
       <strong>
         {combatant.name} <span class="battle-lv">Lv {combatant.level}</span>
         {combatant.status && (
@@ -80,8 +73,8 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
   );
 }
 
-function BattleSprite({ combatant, ally, resting }: { combatant: BattleCombatant; ally: boolean; resting: boolean }) {
-  const { size, plate, platform } = spriteSizes(combatant.speciesId, ally);
+function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number }) {
+  const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
   const flyer = locomotionOf(combatant.speciesId) === 'flyer';
   const img = (
     <img
@@ -104,6 +97,18 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const [intro, setIntro] = useState(true);
   const [zoomed, setZoomed] = useState(false);
   const [fx, setFx] = useState<FloatingFx | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [stageWidth, setStageWidth] = useState(448);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const update = () => setStageWidth(el.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const prevHp = useRef<{ wild: number; player: number } | null>(null);
   const prevAttackSeq = useRef(0);
 
@@ -200,6 +205,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
         </div>
 
         <div
+          ref={stageRef}
           class={`battle-stage ${intro ? 'stage-intro' : ''} ${shake ?? ''} ${cinematic ? 'stage-cinematic' : ''}`}
           style={stageStyle}
           onClick={() => intro && setIntro(false)}
@@ -207,11 +213,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <span class="letterbox letterbox-top" aria-hidden="true" />
           <span class="letterbox letterbox-bottom" aria-hidden="true" />
           <span class={`camera-inner ${zoomed ? 'camera-in' : 'camera-out'}`}>
-            <BattleSprite combatant={battle.wild} ally={false} resting={resting} />
-            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} />
+            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} />
+            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} />
           </span>
-          <BattleInfo combatant={battle.wild} ally={false} />
-          <BattleInfo combatant={battle.player} ally={true} />
+          <BattleInfo combatant={battle.wild} ally={false} infoWidth={battleInfoWidth(stageWidth)} />
+          <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />
           <span class="ball-arc" aria-hidden="true" />
           <span class="flash-burst" aria-hidden="true" />
           {foeImpact && fxProjectile && (

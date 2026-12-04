@@ -954,16 +954,6 @@ button:hover {
   }
 }
 
-.battle-plate.foe-plate img {
-  width: 120px;
-  height: 120px;
-}
-
-.battle-plate.ally-plate img {
-  width: 136px;
-  height: 136px;
-}
-
 .battle-platform {
   border-radius: 50%;
   background: rgba(47, 79, 56, 0.4);
@@ -989,8 +979,7 @@ button:hover {
   box-shadow: inset 0 0 0 2px #d9a066;
   border-radius: 8px;
   padding: 0.28rem 0.5rem;
-  min-width: 124px;
-  max-width: 42%;
+  box-sizing: border-box;
   color: #20263a;
 }
 
