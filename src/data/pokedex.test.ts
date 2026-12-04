@@ -118,3 +118,34 @@ describe('johto dex completion', () => {
     expect(locomotionOf(200)).toBe('floater');
   });
 });
+
+describe('hoenn dex completion', () => {
+  it('covers all 135 hoenn species', () => {
+    for (let id = 252; id <= 386; id += 1) {
+      expect(SPECIES_SEED[id], `hoenn species ${id} is missing`).toBeDefined();
+    }
+  });
+
+  it('maps canonical hoenn names', () => {
+    expect(speciesName(386)).toBe('Deoxys');
+    expect(speciesName(376)).toBe('Metagross');
+    expect(speciesName(359)).toBe('Absol');
+    expect(speciesName(350)).toBe('Milotic');
+    expect(speciesName(302)).toBe('Sableye');
+  });
+
+  it('keeps the gen-3 flavor mapping for hoenn types', () => {
+    expect(SPECIES_SEED[359]?.types).toEqual(['dark']);
+    expect(SPECIES_SEED[376]?.types).toEqual(['psychic']);
+    expect(SPECIES_SEED[306]?.types).toEqual(['rock']);
+    expect(SPECIES_SEED[303]?.types).toEqual(['normal']);
+  });
+
+  it('gives hoenn evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[252]?.evolvesTo).toEqual({ speciesId: 253, level: 16 });
+    expect(SPECIES_SEED[372]?.evolvesTo).toEqual({ speciesId: 373, level: 50 });
+    expect(locomotionOf(350)).toBe('swimmer');
+    expect(locomotionOf(333)).toBe('flyer');
+    expect(locomotionOf(355)).toBe('floater');
+  });
+});
