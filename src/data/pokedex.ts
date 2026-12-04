@@ -1,3 +1,5 @@
+import { KANTO_LOCOMOTION, KANTO_SEED, KANTO_SPRITE_SCALE } from './kanto';
+
 export type Locomotion = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
 
 export interface SpeciesSeed {
@@ -9,7 +11,7 @@ export interface SpeciesSeed {
   evolvesTo?: { speciesId: number; level: number };
 }
 
-const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
+const HAND_LOCOMOTION: Record<number, Locomotion> = {
   1: 'walker', 2: 'walker', 3: 'walker',
   4: 'walker', 5: 'walker', 6: 'flyer',
   7: 'swimmer', 8: 'swimmer', 9: 'swimmer',
@@ -23,6 +25,11 @@ const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
   10231: 'hopper', 10232: 'hopper',
 };
 
+const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
+  ...KANTO_LOCOMOTION,
+  ...HAND_LOCOMOTION,
+};
+
 export function locomotionOf(speciesId: number): Locomotion {
   return LOCOMOTION_BY_SPECIES[speciesId] ?? 'walker';
 }
@@ -30,6 +37,7 @@ export function locomotionOf(speciesId: number): Locomotion {
 export const STARTER_IDS = [1, 4, 7, 152, 155, 158, 252, 255, 258];
 
 export const SPECIES_SEED: Record<number, SpeciesSeed> = {
+  ...KANTO_SEED,
   1: { id: 1, name: 'Bulbasaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 2, level: 16 } },
   2: { id: 2, name: 'Ivysaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 3, level: 32 } },
   3: { id: 3, name: 'Venusaur', types: ['grass', 'poison'], baseHappiness: 70 },
@@ -68,6 +76,7 @@ export function speciesName(id: number): string {
 }
 
 export const SPRITE_SCALE: Record<number, number> = {
+  ...KANTO_SPRITE_SCALE,
   1: 0.9, 2: 1.0, 3: 1.2,
   4: 0.8, 5: 0.95, 6: 1.25,
   7: 0.8, 8: 0.95, 9: 1.2,

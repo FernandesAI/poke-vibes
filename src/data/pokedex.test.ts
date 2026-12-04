@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SPECIES_SEED, SPRITE_SCALE, locomotionOf, speciesName, spriteScale } from './pokedex';
-import { BASE_STATS } from '../systems/battle';
+import { BASE_STATS, moveEffectiveness } from '../systems/battle';
+import { KANTO_SEED } from './kanto';
 
 describe('species seed integrity', () => {
   it('resolves every evolution target', () => {
@@ -35,5 +36,51 @@ describe('species seed integrity', () => {
     expect(SPECIES_SEED[10231]?.types).toEqual(['electric', 'grass']);
     expect(locomotionOf(100)).toBe('hopper');
     expect(locomotionOf(10232)).toBe('hopper');
+  });
+});
+
+describe('kanto dex completion', () => {
+  it('covers all 151 kanto species', () => {
+    for (let id = 1; id <= 151; id += 1) {
+      expect(SPECIES_SEED[id], `kanto species ${id} is missing`).toBeDefined();
+      expect(Object.keys(KANTO_SEED).map(Number)).toContain(id);
+    }
+  });
+
+  it('maps canonical kanto names', () => {
+    expect(speciesName(25)).toBe('Pikachu');
+    expect(speciesName(131)).toBe('Lapras');
+    expect(speciesName(149)).toBe('Dragonite');
+    expect(speciesName(29)).toMatch(/^Nidoran/);
+    expect(speciesName(32)).toMatch(/^Nidoran/);
+    expect(speciesName(83)).toBe("Farfetch'd");
+    expect(speciesName(122)).toBe('Mr. Mime');
+  });
+
+  it('derives locomotion from type', () => {
+    expect(locomotionOf(6)).toBe('flyer');
+    expect(locomotionOf(9)).toBe('swimmer');
+    expect(locomotionOf(94)).toBe('floater');
+    expect(locomotionOf(1)).toBe('walker');
+  });
+
+  it('keeps the expanded type chart honest', () => {
+    expect(moveEffectiveness('psychic', ['poison'])).toBe(2);
+    expect(moveEffectiveness('ghost', ['normal'])).toBe(0);
+    expect(moveEffectiveness('normal', ['ghost'])).toBe(0);
+    expect(moveEffectiveness('ice', ['flying'])).toBe(2);
+    expect(moveEffectiveness('water', ['rock'])).toBe(2);
+    expect(moveEffectiveness('fighting', ['ghost'])).toBe(0);
+    expect(moveEffectiveness('ground', ['flying'])).toBe(0);
+    expect(moveEffectiveness('electric', ['ground'])).toBe(0);
+    expect(moveEffectiveness('fire', ['water'])).toBe(0.5);
+    expect(moveEffectiveness('dragon', ['dragon'])).toBe(2);
+  });
+
+  it('gives kanto evolutions level gates inside the dex', () => {
+    expect(SPECIES_SEED[10]?.evolvesTo).toEqual({ speciesId: 11, level: 7 });
+    expect(SPECIES_SEED[11]?.evolvesTo).toEqual({ speciesId: 12, level: 10 });
+    expect(SPECIES_SEED[4]?.evolvesTo).toEqual({ speciesId: 5, level: 16 });
+    expect(SPECIES_SEED[133]?.evolvesTo).toBeUndefined();
   });
 });
