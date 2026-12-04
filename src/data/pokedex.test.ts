@@ -149,3 +149,35 @@ describe('hoenn dex completion', () => {
     expect(locomotionOf(355)).toBe('floater');
   });
 });
+
+describe('sinnoh dex completion', () => {
+  it('covers all 107 sinnoh species', () => {
+    for (let id = 387; id <= 493; id += 1) {
+      expect(SPECIES_SEED[id], `sinnoh species ${id} is missing`).toBeDefined();
+    }
+  });
+
+  it('maps canonical sinnoh names', () => {
+    expect(speciesName(448)).toBe('Lucario');
+    expect(speciesName(493)).toBe('Arceus');
+    expect(speciesName(445)).toBe('Garchomp');
+    expect(speciesName(474)).toBe('Porygon-Z');
+    expect(speciesName(439)).toBe('Mime Jr.');
+  });
+
+  it('keeps the gen-3 flavor mapping for sinnoh types', () => {
+    expect(SPECIES_SEED[461]?.types).toEqual(['dark', 'ice']);
+    expect(SPECIES_SEED[462]?.types).toEqual(['electric']);
+    expect(SPECIES_SEED[479]?.types).toEqual(['electric', 'ghost']);
+    expect(SPECIES_SEED[413]?.types).toEqual(['bug', 'grass']);
+  });
+
+  it('gives sinnoh evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[387]?.evolvesTo).toEqual({ speciesId: 388, level: 18 });
+    expect(SPECIES_SEED[443]?.evolvesTo).toEqual({ speciesId: 444, level: 24 });
+    expect(SPECIES_SEED[444]?.evolvesTo).toEqual({ speciesId: 445, level: 48 });
+    expect(locomotionOf(458)).toBe('swimmer');
+    expect(locomotionOf(441)).toBe('flyer');
+    expect(locomotionOf(479)).toBe('floater');
+  });
+});
