@@ -1,9 +1,28 @@
+export type Locomotion = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
+
 export interface SpeciesSeed {
   id: number;
   name: string;
   types: string[];
   baseHappiness: number;
+  locomotion?: Locomotion;
   evolvesTo?: { speciesId: number; level: number };
+}
+
+const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
+  1: 'walker', 2: 'walker', 3: 'walker',
+  4: 'walker', 5: 'walker', 6: 'flyer',
+  7: 'swimmer', 8: 'swimmer', 9: 'swimmer',
+  152: 'walker', 153: 'walker', 154: 'walker',
+  155: 'hopper', 156: 'hopper', 157: 'walker',
+  158: 'walker', 159: 'walker', 160: 'walker',
+  252: 'walker', 253: 'hopper', 254: 'walker',
+  255: 'hopper', 256: 'walker', 257: 'walker',
+  258: 'swimmer', 259: 'swimmer', 260: 'swimmer',
+};
+
+export function locomotionOf(speciesId: number): Locomotion {
+  return LOCOMOTION_BY_SPECIES[speciesId] ?? 'walker';
 }
 
 export const STARTER_IDS = [1, 4, 7, 152, 155, 158, 252, 255, 258];

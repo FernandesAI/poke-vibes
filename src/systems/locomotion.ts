@@ -1,0 +1,283 @@
+export type LocomotionProfile = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
+
+export interface PondZone {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+}
+
+export interface SceneZones {
+  minX: number;
+  maxX: number;
+  groundMinY: number;
+  groundMaxY: number;
+  skyMinY: number;
+  skyMaxY: number;
+  pond: PondZone;
+}
+
+export const SCENE_ZONES: SceneZones = {
+  minX: 4,
+  maxX: 92,
+  groundMinY: 35,
+  groundMaxY: 80,
+  skyMinY: 6,
+  skyMaxY: 68,
+  pond: { cx: 70, cy: 62, rx: 16, ry: 8 },
+};
+
+export type Rng = () => number;
+
+export function mulberry32(seed: number): Rng {
+  let a = seed >>> 0;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export type AgentMode = 'idle' | 'move' | 'nap' | 'hop-ground' | 'hop-air';
+
+export interface Agent {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  mode: AgentMode;
+  goal: { x: number; y: number } | null;
+  timer: number;
+  lastMode: AgentMode;
+}
+
+interface ProfileSpec {
+  maxSpeed: number;
+  maxForce: number;
+  idleMin: number;
+  idleMax: number;
+  arrivalRadius: number;
+  bobAmp: number;
+  bobPeriod: number;
+}
+
+export const PROFILE_SPECS: Record<LocomotionProfile, ProfileSpec> = {
+  walker: { maxSpeed: 6, maxForce: 14, idleMin: 1.5, idleMax: 5, arrivalRadius: 3, bobAmp: 0, bobPeriod: 0 },
+  hopper: { maxSpeed: 9, maxForce: 0, idleMin: 1, idleMax: 3.5, arrivalRadius: 3, bobAmp: 0, bobPeriod: 0 },
+  flyer: { maxSpeed: 11, maxForce: 9, idleMin: 2, idleMax: 6, arrivalRadius: 5, bobAmp: 2.2, bobPeriod: 2.4 },
+  floater: { maxSpeed: 2.5, maxForce: 3, idleMin: 2, idleMax: 6, arrivalRadius: 4, bobAmp: 1.6, bobPeriod: 3.2 },
+  swimmer: { maxSpeed: 3.2, maxForce: 5, idleMin: 2, idleMax: 6, arrivalRadius: 3, bobAmp: 0.5, bobPeriod: 2.8 },
+};
+
+export const HOP_GRAVITY = 40;
+export const HOP_VY = 20;
+export const HOP_MAX_VX = 10;
+export const HOP_PAUSE = 0.45;
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function groundPoint(zones: SceneZones, x: number, y: number): { x: number; y: number } {
+  return { x: clamp(x, zones.minX, zones.maxX), y: clamp(y, zones.groundMinY, zones.groundMaxY) };
+}
+
+function pondPoint(zones: SceneZones, x: number, y: number): { x: number; y: number } {
+  const dx = (x - zones.pond.cx) / zones.pond.rx;
+  const dy = (y - zones.pond.cy) / zones.pond.ry;
+  const dist = Math.hypot(dx, dy);
+  if (dist <= 0.85) return { x, y };
+  const scale = 0.85 / dist;
+  return { x: zones.pond.cx + dx * zones.pond.rx * scale, y: zones.pond.cy + dy * zones.pond.ry * scale };
+}
+
+export function pickGoal(profile: LocomotionProfile, zones: SceneZones, rng: Rng): { x: number; y: number } {
+  const wanderX = zones.minX + rng() * (zones.maxX - zones.minX);
+  if (profile === 'flyer') {
+    return { x: wanderX, y: zones.skyMinY + rng() * (zones.skyMaxY - zones.skyMinY) };
+  }
+  if (profile === 'floater') {
+    return { x: wanderX, y: 12 + rng() * 60 };
+  }
+  if (profile === 'swimmer') {
+    const angle = rng() * Math.PI * 2;
+    const radius = Math.sqrt(rng()) * 0.85;
+    return {
+      x: zones.pond.cx + Math.cos(angle) * zones.pond.rx * radius,
+      y: zones.pond.cy + Math.sin(angle) * zones.pond.ry * radius,
+    };
+  }
+  return groundPoint(zones, wanderX, zones.groundMinY + rng() * (zones.groundMaxY - zones.groundMinY));
+}
+
+export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: Rng): Agent {
+  const start =
+    profile === 'swimmer'
+      ? pondPoint(zones, zones.pond.cx, zones.pond.cy)
+      : groundPoint(zones, zones.minX + rng() * (zones.maxX - zones.minX), zones.groundMinY + rng() * (zones.groundMaxY - zones.groundMinY));
+  const spec = PROFILE_SPECS[profile];
+  return {
+    x: start.x,
+    y: start.y,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    mode: 'idle',
+    goal: null,
+    timer: spec.idleMin + rng() * (spec.idleMax - spec.idleMin),
+    lastMode: 'idle',
+  };
+}
+
+function beginNap(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
+  if (profile === 'flyer' || profile === 'floater' || profile === 'swimmer') {
+    agent.mode = 'idle';
+    agent.timer = PROFILE_SPECS[profile].idleMin + rng() * 2;
+    return;
+  }
+  agent.mode = 'nap';
+  agent.timer = 3 + rng() * 4;
+}
+
+function startMove(agent: Agent, profile: LocomotionProfile, zones: SceneZones, rng: Rng): void {
+  agent.goal = pickGoal(profile, zones, rng);
+  if (profile === 'hopper') {
+    agent.mode = 'hop-ground';
+    agent.timer = HOP_PAUSE;
+  } else {
+    agent.mode = 'move';
+  }
+}
+
+function arrive(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
+  agent.goal = null;
+  agent.vx = 0;
+  agent.vy = 0;
+  agent.timer = PROFILE_SPECS[profile].idleMin + rng() * (PROFILE_SPECS[profile].idleMax - PROFILE_SPECS[profile].idleMin);
+  agent.mode = 'idle';
+}
+
+function steer(agent: Agent, profile: LocomotionProfile, zones: SceneZones, dt: number, rng: Rng): void {
+  const spec = PROFILE_SPECS[profile];
+  const goal = agent.goal;
+  if (!goal) return;
+  const dx = goal.x - agent.x;
+  const dy = goal.y - agent.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < spec.arrivalRadius) {
+    arrive(agent, profile, rng);
+    return;
+  }
+  const desiredVx = (dx / dist) * spec.maxSpeed;
+  const desiredVy = (dy / dist) * spec.maxSpeed;
+  const forceX = desiredVx - agent.vx;
+  const forceY = desiredVy - agent.vy;
+  const forceMag = Math.hypot(forceX, forceY);
+  const maxDelta = spec.maxForce * dt;
+  const scale = forceMag > maxDelta && forceMag > 0 ? maxDelta / forceMag : 1;
+  agent.vx += forceX * scale;
+  agent.vy += forceY * scale;
+
+  agent.x += agent.vx * dt;
+  agent.y += agent.vy * dt;
+
+  if (profile === 'swimmer') {
+    const p = pondPoint(zones, agent.x, agent.y);
+    agent.x = p.x;
+    agent.y = p.y;
+  } else if (profile === 'flyer' || profile === 'floater') {
+    agent.x = clamp(agent.x, zones.minX, zones.maxX);
+    agent.y = clamp(agent.y, zones.skyMinY - 2, zones.skyMaxY + 14);
+  } else {
+    const p = groundPoint(zones, agent.x, agent.y);
+    agent.x = p.x;
+    agent.y = p.y;
+  }
+
+  if (Math.abs(agent.vx) > 0.2) {
+    agent.facing = agent.vx > 0 ? 1 : -1;
+  }
+}
+
+export function stepAgent(
+  agent: Agent,
+  profile: LocomotionProfile,
+  zones: SceneZones,
+  dt: number,
+  rng: Rng,
+): void {
+  agent.lastMode = agent.mode;
+  const spec = PROFILE_SPECS[profile];
+
+  switch (agent.mode) {
+    case 'idle':
+      agent.timer -= dt;
+      if (agent.timer <= 0) {
+        if (rng() < 0.35) {
+          beginNap(agent, profile, rng);
+        } else {
+          startMove(agent, profile, zones, rng);
+        }
+      }
+      break;
+    case 'nap':
+      agent.timer -= dt;
+      if (agent.timer <= 0) {
+        agent.mode = 'idle';
+        agent.timer = spec.idleMin + rng() * (spec.idleMax - spec.idleMin);
+      }
+      break;
+    case 'move':
+      steer(agent, profile, zones, dt, rng);
+      break;
+    case 'hop-ground':
+      agent.timer -= dt;
+      if (agent.timer <= 0 && agent.goal) {
+        const dx = agent.goal.x - agent.x;
+        const dy = agent.goal.y - agent.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < spec.arrivalRadius) {
+          arrive(agent, profile, rng);
+          break;
+        }
+        const airtime = (2 * HOP_VY) / HOP_GRAVITY;
+        agent.vx = clamp(dx / airtime, -HOP_MAX_VX, HOP_MAX_VX);
+        agent.vy = -HOP_VY;
+        agent.mode = 'hop-air';
+      }
+      break;
+    case 'hop-air': {
+      const goal = agent.goal;
+      if (!goal) {
+        agent.mode = 'idle';
+        break;
+      }
+      agent.vy += HOP_GRAVITY * dt;
+      agent.x += agent.vx * dt;
+      agent.y += agent.vy * dt;
+      if (Math.abs(agent.vx) > 0.2) agent.facing = agent.vx > 0 ? 1 : -1;
+      if (agent.vy > 0 && agent.y >= goal.y) {
+        agent.y = goal.y;
+        agent.vx = 0;
+        agent.vy = 0;
+        const dist = Math.hypot(goal.x - agent.x, goal.y - agent.y);
+        if (dist < spec.arrivalRadius) {
+          arrive(agent, profile, rng);
+        } else {
+          agent.mode = 'hop-ground';
+          agent.timer = HOP_PAUSE;
+        }
+      }
+      break;
+    }
+  }
+}
+
+export function bobOffset(profile: LocomotionProfile, timeSec: number): number {
+  const spec = PROFILE_SPECS[profile];
+  if (spec.bobAmp === 0) return 0;
+  return Math.sin((timeSec * Math.PI * 2) / spec.bobPeriod) * spec.bobAmp;
+}
