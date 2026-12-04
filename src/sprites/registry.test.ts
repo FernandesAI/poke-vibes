@@ -23,6 +23,13 @@ describe('spriteUrls', () => {
     expect(spriteUrls.showdownBack(6)).toBe(
       `${SPRITES_BASE}/pokemon/other/showdown/back/6.gif`,
     );
+    expect(spriteUrls.showdownBackShiny(6)).toBe(
+      `${SPRITES_BASE}/pokemon/other/showdown/back/shiny/6.gif`,
+    );
+    expect(spriteUrls.showdownView(6, false, 'back')).toBe(spriteUrls.showdownBack(6));
+    expect(spriteUrls.showdownView(6, true, 'back')).toBe(spriteUrls.showdownBackShiny(6));
+    expect(spriteUrls.showdownView(6, false, 'front')).toBe(spriteUrls.showdown(6));
+    expect(spriteUrls.showdownView(6, true, 'front')).toBe(spriteUrls.showdownShiny(6));
   });
 
   it('builds generation-specific urls', () => {

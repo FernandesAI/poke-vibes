@@ -4,6 +4,7 @@ import {
   beginBattle,
   catchChance,
   chooseAutoAction,
+  hpStage,
   makeCombatant,
   makeWildEncounter,
   maxHpAtLevel,
@@ -139,6 +140,17 @@ describe('chooseAutoAction', () => {
     const state = beginBattle(player, wild);
     const action = chooseAutoAction(state, false);
     expect(action).toEqual({ kind: 'move', index: 1 });
+  });
+});
+
+describe('hpStage', () => {
+  it('classifies hp bands for the battle bar', () => {
+    expect(hpStage(100)).toBe('ok');
+    expect(hpStage(51)).toBe('ok');
+    expect(hpStage(50)).toBe('warn');
+    expect(hpStage(21)).toBe('warn');
+    expect(hpStage(20)).toBe('low');
+    expect(hpStage(0)).toBe('low');
   });
 });
 

@@ -37,6 +37,13 @@ export const spriteUrls = {
   showdownBack(id: number): string {
     return `${SPRITES_BASE}/pokemon/other/showdown/back/${id}.gif`;
   },
+  showdownBackShiny(id: number): string {
+    return `${SPRITES_BASE}/pokemon/other/showdown/back/shiny/${id}.gif`;
+  },
+  showdownView(id: number, shiny: boolean, view: 'front' | 'back'): string {
+    if (view === 'back') return shiny ? this.showdownBackShiny(id) : this.showdownBack(id);
+    return shiny ? this.showdownShiny(id) : this.showdown(id);
+  },
   generationSprite(gen: 'gen1' | 'gen2' | 'gen3' | 'gen4' | 'gen5', id: number): string {
     return `${SPRITES_BASE}/pokemon/${gen}/${id}.png`;
   },

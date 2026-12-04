@@ -17,6 +17,7 @@ import {
   type Agent,
   type LocomotionProfile,
 } from '../systems/locomotion';
+import { updateSpriteView, type SpriteView } from '../systems/facing';
 import { stepZoom, zoomLabel } from '../systems/zoom';
 
 interface ResidentView {
@@ -79,6 +80,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     agentsRef.current = residents.map((r) => createAgent(r.profile, SCENE_ZONES, rng));
 
+    for (const r of residents) {
+      for (const spriteView of ['front', 'back'] as const) {
+        const pre = new Image();
+        pre.src = spriteUrls.showdownView(r.speciesId, r.shiny, spriteView);
+      }
+    }
+
+    const spriteViews: SpriteView[] = residents.map(() => 'front');
+    const viewAcc: number[] = residents.map(() => 0);
     const prevLegDir: number[] = residents.map(() => 1);
     const prevModes: string[] = residents.map(() => 'idle');
     const rippleT: number[] = residents.map(() => 0);
@@ -97,9 +107,20 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const wasMode = prevModes[i];
         stepAgent(agent, view.profile, SCENE_ZONES, dt, rng);
         prevModes[i] = agent.mode;
+        const viewState = updateSpriteView(
+          spriteViews[i] ?? 'front',
+          agent.vx,
+          agent.vy,
+          viewAcc[i] ?? 0,
+          dt,
+        );
+        spriteViews[i] = viewState.view;
+        viewAcc[i] = viewState.acc;
+        const wantSrc = spriteUrls.showdownView(view.speciesId, view.shiny, viewState.view);
         const wrapper = wrappersRef.current[i];
         const img = spritesRef.current[i];
         if (!wrapper || !img) return;
+        if (img.getAttribute('src') !== wantSrc) img.setAttribute('src', wantSrc);
         const walker = view.profile === 'walker';
         const bob = walker ? gaitBob(agent) : bobOffset(view.profile, t);
         const px = Math.round((agent.x / 100) * width);
@@ -114,9 +135,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)`;
           img.style.transform = bodyTf;
           const legs = legsRef.current[i];
+          const legsTf = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
           if (legs) {
-            legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
+            legs.style.transform = legsTf;
           }
+          if (legs && legs.getAttribute('src') !== wantSrc) legs.setAttribute('src', wantSrc);
           const shadow = shadowsRef.current[i];
           if (shadow) {
             shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);

@@ -273,6 +273,12 @@ export function chooseAutoAction(state: BattleState, hasBalls: boolean): BattleA
   return { kind: 'move', index: best };
 }
 
+export function hpStage(pct: number): 'ok' | 'warn' | 'low' {
+  if (pct > 50) return 'ok';
+  if (pct > 20) return 'warn';
+  return 'low';
+}
+
 export function expReward(wild: BattleCombatant): number {
   return 30 + wild.level * 10;
 }

@@ -1,24 +1,37 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
+import { hpStage } from '../systems/battle';
 import { spriteUrls } from '../sprites/registry';
 
-function CombatantCard({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
+function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
   const pct = Math.max(0, (combatant.hp / combatant.maxHp) * 100);
   return (
-    <div class={`battle-card ${ally ? 'ally' : 'foe'}`}>
-      <img src={spriteUrls.showdown(combatant.speciesId)} alt={combatant.name} class={combatant.shiny ? 'shiny' : ''} />
-      <div class="battle-card-info">
-        <strong>
-          {combatant.name} <span class="battle-lv">Lv {combatant.level}</span>
-        </strong>
-        <div class="bar hp">
-          <div class="fill" style={{ width: `${pct}%` }} />
-        </div>
+    <div class={`battle-info ${ally ? 'ally-info' : 'foe-info'}`}>
+      <strong>
+        {combatant.name} <span class="battle-lv">Lv {combatant.level}</span>
+      </strong>
+      <div class="bar hp">
+        <div class={`fill stage-${hpStage(pct)}`} style={{ width: `${pct}%` }} />
+      </div>
+      {ally && (
         <span class="battle-hp">
           {combatant.hp}/{combatant.maxHp}
         </span>
-      </div>
+      )}
+    </div>
+  );
+}
+
+function BattleSprite({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
+  return (
+    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`}>
+      <img
+        src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
+        alt={combatant.name}
+        class={combatant.shiny ? 'shiny' : ''}
+      />
+      <span class="battle-platform" aria-hidden="true" />
     </div>
   );
 }
@@ -34,6 +47,17 @@ export function BattleModal({ battle }: { battle: BattleState }) {
 
   const balls = game.getSnapshot().save.resources.pokeBalls;
   const outcome = battle.outcome;
+  const message = battle.over
+    ? outcome === 'caught'
+      ? 'Gotcha! The new friend joins your sanctuary.'
+      : outcome === 'won'
+        ? 'The spar is over — your friend is beaming!'
+        : outcome === 'ran'
+          ? 'You got away safely.'
+          : 'The Ranger calls it — time to rest.'
+    : auto
+      ? 'Auto training is on — sit back and watch.'
+      : `What will ${battle.player.name} do?`;
 
   return (
     <div class="modal-backdrop">
@@ -45,11 +69,14 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           </button>
         </div>
 
-        <div class="battle-arena">
-          <CombatantCard combatant={battle.wild} ally={false} />
-          <span class="battle-vs">vs</span>
-          <CombatantCard combatant={battle.player} ally={true} />
+        <div class="battle-stage">
+          <BattleInfo combatant={battle.wild} ally={false} />
+          <BattleSprite combatant={battle.wild} ally={false} />
+          <BattleSprite combatant={battle.player} ally={true} />
+          <BattleInfo combatant={battle.player} ally={true} />
         </div>
+
+        <div class="battle-message">{message}</div>
 
         <div class="battle-log">
           {battle.log.slice(-6).map((line, i) => (
