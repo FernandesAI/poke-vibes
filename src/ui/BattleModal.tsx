@@ -3,6 +3,27 @@ import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
 import { hpStage } from '../systems/battle';
 import { spriteUrls } from '../sprites/registry';
+import { spriteScale } from '../data/pokedex';
+
+const FOE_BASE = 120;
+const ALLY_BASE = 136;
+const FOE_FEET = 194;
+
+function spriteSizes(speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
+  const scale = spriteScale(speciesId);
+  const size = Math.round((ally ? ALLY_BASE : FOE_BASE) * scale);
+  const platW = Math.round((ally ? 168 : 150) * scale);
+  const platH = Math.round((ally ? 34 : 30) * scale);
+  const overlap = Math.round((ally ? 18 : 24) * scale);
+  const plate: Record<string, string> = ally
+    ? { bottom: '8px', left: '16px' }
+    : { top: `${Math.max(64, FOE_FEET - size - Math.round(6 * scale))}px`, right: '22px' };
+  return {
+    size,
+    plate,
+    platform: { width: `${platW}px`, height: `${platH}px`, marginTop: `-${overlap}px` },
+  };
+}
 
 function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
   const pct = Math.max(0, (combatant.hp / combatant.maxHp) * 100);
@@ -24,14 +45,16 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
 }
 
 function BattleSprite({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
+  const { size, plate, platform } = spriteSizes(combatant.speciesId, ally);
   return (
-    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`}>
+    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`} style={plate}>
       <img
         src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
         alt={combatant.name}
         class={combatant.shiny ? 'shiny' : ''}
+        style={{ width: `${size}px`, height: `${size}px` }}
       />
-      <span class="battle-platform" aria-hidden="true" />
+      <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
   );
 }

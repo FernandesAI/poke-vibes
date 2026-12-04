@@ -66,3 +66,20 @@ export const SPECIES_SEED: Record<number, SpeciesSeed> = {
 export function speciesName(id: number): string {
   return SPECIES_SEED[id]?.name ?? `#${id}`;
 }
+
+export const SPRITE_SCALE: Record<number, number> = {
+  1: 0.9, 2: 1.0, 3: 1.2,
+  4: 0.8, 5: 0.95, 6: 1.25,
+  7: 0.8, 8: 0.95, 9: 1.2,
+  152: 0.8, 153: 0.95, 154: 1.2,
+  155: 0.7, 156: 0.9, 157: 1.15,
+  158: 0.75, 159: 0.95, 160: 1.2,
+  252: 0.8, 253: 0.95, 254: 1.2,
+  255: 0.7, 256: 0.9, 257: 1.2,
+  258: 0.7, 259: 0.9, 260: 1.2,
+  100: 0.65, 101: 0.8, 10231: 0.65, 10232: 0.8,
+};
+
+export function spriteScale(speciesId: number): number {
+  return SPRITE_SCALE[speciesId] ?? 1;
+}
