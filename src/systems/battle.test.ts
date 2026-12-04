@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from './locomotion';
 import {
   beginBattle,
+  CATCH_BASE,
   catchChance,
   chooseAutoAction,
   hpStage,
@@ -61,12 +62,13 @@ describe('playerTurn', () => {
     expect(next.over).toBe(false);
   });
 
-  it('wins when the wild pokemon faints', () => {
+  it('rests the wild pokemon instead of ending when it faints', () => {
     const state = startedBattle();
     state.wild.hp = 1;
     const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(5), true);
-    expect(next.over).toBe(true);
-    expect(next.outcome).toBe('won');
+    expect(next.wildFainted).toBe(true);
+    expect(next.over).toBe(false);
+    expect(next.outcome).toBeNull();
   });
 
   it('loses the turn when out of balls', () => {
@@ -117,6 +119,56 @@ describe('catchChance', () => {
     const weak = catchChance(wild);
     expect(weak).toBeGreaterThan(full);
     expect(full).toBeLessThan(0.95);
+  });
+
+  it('peaks at the base rate when the wild is resting', () => {
+    const wild = makeCombatant(4, 5);
+    wild.hp = 0;
+    expect(catchChance(wild)).toBe(CATCH_BASE);
+  });
+});
+
+describe('resting wild', () => {
+  function restedBattle(): BattleState {
+    const state = startedBattle();
+    state.wild.hp = 1;
+    return playerTurn(state, { kind: 'move', index: 0 }, mulberry32(5), true);
+  }
+
+  it('catches a resting wild pokemon with a ball', () => {
+    const next = playerTurn(restedBattle(), { kind: 'ball' }, fixedRng([0.01]), true);
+    expect(next.outcome).toBe('caught');
+    expect(next.ballsUsed).toBe(1);
+  });
+
+  it('keeps the spar open when the ball fails and the resting wild never strikes back', () => {
+    const rested = restedBattle();
+    const playerHp = rested.player.hp;
+    const next = playerTurn(rested, { kind: 'ball' }, fixedRng([0.99]), true);
+    expect(next.over).toBe(false);
+    expect(next.wildFainted).toBe(true);
+    expect(next.ballsUsed).toBe(1);
+    expect(next.player.hp).toBe(playerHp);
+  });
+
+  it('ends as a won spar when you let the wild rest', () => {
+    const next = playerTurn(restedBattle(), { kind: 'run' }, mulberry32(5), true);
+    expect(next.over).toBe(true);
+    expect(next.outcome).toBe('won');
+  });
+
+  it('ignores move attempts while the wild rests', () => {
+    const rested = restedBattle();
+    const playerHp = rested.player.hp;
+    const next = playerTurn(rested, { kind: 'move', index: 0 }, mulberry32(5), true);
+    expect(next.over).toBe(false);
+    expect(next.player.hp).toBe(playerHp);
+    expect(next.log.some((l) => l.includes('resting peacefully'))).toBe(true);
+  });
+
+  it('auto throws a ball at a resting wild, or lets it rest without balls', () => {
+    expect(chooseAutoAction(restedBattle(), true)).toEqual({ kind: 'ball' });
+    expect(chooseAutoAction(restedBattle(), false)).toEqual({ kind: 'run' });
   });
 });
 
