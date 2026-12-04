@@ -27,6 +27,7 @@ import {
   makeCombatant,
   makeWildEncounter,
   playerTurn,
+  switchActive,
   type BattleAction,
   type BattleCombatant,
   type BattleState,
@@ -64,6 +65,7 @@ class GameController {
   private clock: GameClock | null = null;
   private battleRngRef: Rng | null = null;
   private battleLeadIndex = 0;
+  private battleRosterRef: Map<number, BattleCombatant> | null = null;
 
   subscribe = (listener: Listener): (() => void) => {
     this.listeners.add(listener);
@@ -223,6 +225,13 @@ class GameController {
     if (!save || !lead) return;
     this.battleRngRef = battleRng(Date.now() >>> 0);
     this.battleLeadIndex = leadIndex;
+    this.battleRosterRef = new Map();
+    const party = save.party.length > 0 ? save.party : [leadIndex];
+    for (const idx of party) {
+      const resident = save.residents[idx];
+      if (!resident) continue;
+      this.battleRosterRef.set(idx, makeCombatant(resident.speciesId, resident.level, resident.shiny, resident.nickname));
+    }
     const player = makeCombatant(lead.speciesId, lead.level, lead.shiny, lead.nickname);
     this.snapshot.battle = beginBattle(player, wild);
     saveManager.update((s) => {
@@ -256,6 +265,10 @@ class GameController {
     const state = this.snapshot.battle;
     const save = saveManager.current;
     if (!state || !save || state.over || !this.battleRngRef) return;
+    if (action.kind === 'switch') {
+      this.switchPartyMember(action.index);
+      return;
+    }
     const hasBalls = save.resources.pokeBalls > 0;
     if (action.kind === 'ball' && hasBalls) {
       saveManager.update((s) => {
@@ -311,9 +324,40 @@ class GameController {
     });
   }
 
+  private switchPartyMember(index: number): void {
+    const state = this.snapshot.battle;
+    const save = saveManager.current;
+    const roster = this.battleRosterRef;
+    if (!state || !save || !roster || state.over || state.wildFainted || !this.battleRngRef) return;
+    if (!save.party.includes(index) || index === this.battleLeadIndex) return;
+    const incoming = roster.get(index);
+    if (!incoming) return;
+    roster.set(this.battleLeadIndex, state.player);
+    this.battleLeadIndex = index;
+    const next = switchActive(state, incoming, this.battleRngRef);
+    this.snapshot.battle = next;
+    if (next.over) this.settleBattle(next);
+    this.setSave();
+    this.emit();
+  }
+
+  battlePartyView(): Array<{ index: number; name: string; level: number; active: boolean }> {
+    const state = this.snapshot.battle;
+    const save = saveManager.current;
+    if (!state || !save || !this.battleRosterRef) return [];
+    const view: Array<{ index: number; name: string; level: number; active: boolean }> = [];
+    for (const idx of save.party) {
+      const combatant = this.battleRosterRef.get(idx);
+      if (!combatant) continue;
+      view.push({ index: idx, name: combatant.name, level: combatant.level, active: idx === this.battleLeadIndex });
+    }
+    return view;
+  }
+
   dismissBattle(): void {
     this.snapshot.battle = null;
     this.battleRngRef = null;
+    this.battleRosterRef = null;
     this.emit();
   }
 
@@ -349,6 +393,7 @@ class GameController {
     if (!DEV_MODE) return;
     saveManager.update((s) => applyDevReset(s));
     this.snapshot.battle = null;
+    this.battleRosterRef = null;
     this.snapshot.offlineSummary = null;
     this.snapshot.events = [];
     this.setSave();
