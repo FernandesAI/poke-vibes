@@ -47,6 +47,14 @@ interface FloatingFx {
   projectile: boolean;
 }
 
+function TypeChip({ type }: { type: string }) {
+  return (
+    <span class="type-chip" style={{ background: typeColor(type) } as Record<string, string>}>
+      {type.toUpperCase()}
+    </span>
+  );
+}
+
 function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boolean }) {
   const pct = Math.max(0, (combatant.hp / combatant.maxHp) * 100);
   return (
@@ -57,14 +65,17 @@ function BattleInfo({ combatant, ally }: { combatant: BattleCombatant; ally: boo
           <span class={`battle-status status-${combatant.status}`}>{STATUS_CHIP[combatant.status]}</span>
         )}
       </strong>
+      <div class="type-chips">
+        {combatant.types.slice(0, 2).map((type) => (
+          <TypeChip key={type} type={type} />
+        ))}
+      </div>
       <div class="bar hp">
         <div class={`fill stage-${hpStage(pct)}`} style={{ width: `${pct}%` }} />
       </div>
-      {ally && (
-        <span class="battle-hp">
-          {combatant.hp}/{combatant.maxHp}
-        </span>
-      )}
+      <span class="battle-hp">
+        {Math.round(pct)}%
+      </span>
     </div>
   );
 }
