@@ -11,6 +11,14 @@ import {
   gaitSquash,
   FLYER_BANK_MAX,
   FLYER_BANK_RATE,
+  HOP_MAX_VX,
+  HOP_PAUSE_MAX,
+  HOP_PAUSE_MIN,
+  HOP_STRETCH_MAX,
+  HOP_VX_JITTER_MAX,
+  HOP_VY_MAX,
+  HOP_VY_MIN,
+  hopperStretch,
   mulberry32,
   SCENE_ZONES,
   SPEED_JITTER_MAX,
@@ -605,5 +613,65 @@ describe('flapSquash', () => {
     expect(flapSquash('flyer', FLAP_PERIOD / 4)).toBeCloseTo(1.05, 5);
     expect(flapSquash('flyer', (3 * FLAP_PERIOD) / 4)).toBeCloseTo(0.95, 5);
     expect(flapSquash('flyer', FLAP_PERIOD)).toBeCloseTo(1, 5);
+  });
+});
+
+describe('hopper variable impulse', () => {
+  const DT = 1 / 60;
+
+  function launchWith(rng: () => number) {
+    const agent = createAgent('hopper', SCENE_ZONES, rng);
+    for (let i = 0; i < 60 * 30; i++) {
+      stepAgent(agent, 'hopper', SCENE_ZONES, DT, rng);
+      if (agent.mode === 'hop-air') break;
+    }
+    return agent;
+  }
+
+  it('launches hops within the randomized impulse bounds', () => {
+    const agent = launchWith(mulberry32(101));
+    expect(agent.mode).toBe('hop-air');
+    expect(agent.vy).toBeLessThanOrEqual(-HOP_VY_MIN + 0.001);
+    expect(agent.vy).toBeGreaterThanOrEqual(-HOP_VY_MAX - 0.001);
+    expect(Math.abs(agent.vx)).toBeLessThanOrEqual(HOP_MAX_VX * HOP_VX_JITTER_MAX + 0.001);
+  });
+
+  it('varies hop strength between launches', () => {
+    const a = launchWith(mulberry32(202)).vy;
+    const b = launchWith(mulberry32(303)).vy;
+    expect(a).not.toBe(b);
+  });
+
+  it('randomizes ground pause between hops', () => {
+    const agent = launchWith(mulberry32(404));
+    const rng = mulberry32(405);
+    let paused = false;
+    for (let i = 0; i < 60 * 30; i++) {
+      stepAgent(agent, 'hopper', SCENE_ZONES, DT, rng);
+      if (agent.mode === 'hop-ground' && agent.timer > 0) {
+        paused = true;
+        expect(agent.timer).toBeGreaterThanOrEqual(HOP_PAUSE_MIN - 0.001);
+        expect(agent.timer).toBeLessThanOrEqual(HOP_PAUSE_MAX + 0.001);
+        break;
+      }
+    }
+    expect(paused).toBe(true);
+  });
+
+  it('stretches on rise and squashes on fall, clamped', () => {
+    const rng = mulberry32(505);
+    const agent = createAgent('hopper', SCENE_ZONES, rng);
+    agent.profile = 'hopper';
+    agent.mode = 'hop-air';
+    agent.vy = -10;
+    expect(hopperStretch(agent)).toBeCloseTo(1.08, 5);
+    agent.vy = 10;
+    expect(hopperStretch(agent)).toBeCloseTo(0.92, 5);
+    agent.vy = -40;
+    expect(hopperStretch(agent)).toBeCloseTo(1 + HOP_STRETCH_MAX, 5);
+    agent.vy = 40;
+    expect(hopperStretch(agent)).toBeCloseTo(1 - HOP_STRETCH_MAX, 5);
+    agent.mode = 'idle';
+    expect(hopperStretch(agent)).toBe(1);
   });
 });

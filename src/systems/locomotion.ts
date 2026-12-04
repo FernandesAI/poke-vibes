@@ -111,9 +111,15 @@ export const STROLL_CHANCE = 0.35;
 export const STROLL_SPAN = 30;
 
 export const HOP_GRAVITY = 40;
-export const HOP_VY = 20;
+export const HOP_VY_MIN = 16;
+export const HOP_VY_MAX = 24;
 export const HOP_MAX_VX = 10;
-export const HOP_PAUSE = 0.45;
+export const HOP_PAUSE_MIN = 0.3;
+export const HOP_PAUSE_MAX = 0.7;
+export const HOP_VX_JITTER_MIN = 0.9;
+export const HOP_VX_JITTER_MAX = 1.1;
+export const HOP_STRETCH_MAX = 0.12;
+export const HOP_STRETCH_RATE = 0.008;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -181,6 +187,10 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
   };
 }
 
+function hopPause(rng: Rng): number {
+  return HOP_PAUSE_MIN + rng() * (HOP_PAUSE_MAX - HOP_PAUSE_MIN);
+}
+
 function beginNap(agent: Agent, profile: LocomotionProfile, rng: Rng): void {
   if (profile === 'flyer' || profile === 'floater' || profile === 'swimmer') {
     agent.mode = 'idle';
@@ -207,7 +217,7 @@ function startMove(agent: Agent, profile: LocomotionProfile, zones: SceneZones, 
   }
   if (profile === 'hopper') {
     agent.mode = 'hop-ground';
-    agent.timer = HOP_PAUSE;
+    agent.timer = hopPause(rng);
   } else {
     agent.mode = 'move';
   }
@@ -374,6 +384,11 @@ export function gaitSquash(agent: Agent): number {
   return 1 - WALK_STEP_SQUASH * Math.max(0, 1 - toStep / 0.1);
 }
 
+export function hopperStretch(agent: Agent): number {
+  if (agent.profile !== 'hopper' || agent.mode !== 'hop-air') return 1;
+  return 1 + clamp(-agent.vy * HOP_STRETCH_RATE, -HOP_STRETCH_MAX, HOP_STRETCH_MAX);
+}
+
 export function gaitBank(agent: Agent): number {
   if (agent.profile !== 'flyer') return 0;
   return clamp(agent.vx * FLYER_BANK_RATE, -FLYER_BANK_MAX, FLYER_BANK_MAX);
@@ -433,9 +448,11 @@ export function stepAgent(
           arrive(agent, profile, rng);
           break;
         }
-        const airtime = (2 * HOP_VY) / HOP_GRAVITY;
-        agent.vx = clamp(dx / airtime, -HOP_MAX_VX, HOP_MAX_VX);
-        agent.vy = -HOP_VY;
+        const vy = HOP_VY_MIN + rng() * (HOP_VY_MAX - HOP_VY_MIN);
+        const airtime = (2 * vy) / HOP_GRAVITY;
+        const vxJitter = HOP_VX_JITTER_MIN + rng() * (HOP_VX_JITTER_MAX - HOP_VX_JITTER_MIN);
+        agent.vx = clamp(dx / airtime, -HOP_MAX_VX, HOP_MAX_VX) * vxJitter;
+        agent.vy = -vy;
         agent.mode = 'hop-air';
       }
       break;
@@ -458,7 +475,7 @@ export function stepAgent(
           arrive(agent, profile, rng);
         } else {
           agent.mode = 'hop-ground';
-          agent.timer = HOP_PAUSE;
+          agent.timer = hopPause(rng);
         }
       }
       break;
