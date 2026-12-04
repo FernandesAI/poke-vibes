@@ -22,7 +22,7 @@ describe('species seed integrity', () => {
     for (const id of Object.keys(SPECIES_SEED).map(Number)) {
       expect(SPRITE_SCALE[id], `${speciesName(id)} is missing SPRITE_SCALE`).toBeDefined();
     }
-    expect(spriteScale(999)).toBe(1);
+    expect(spriteScale(99999)).toBe(1);
   });
 
   it('includes the full Voltorb line', () => {
@@ -56,7 +56,7 @@ describe('battle sprite scale cap', () => {
   it('keeps small and mid species at their canonical scale', () => {
     expect(battleSpriteScale(25)).toBe(spriteScale(25));
     expect(battleSpriteScale(6)).toBe(spriteScale(6));
-    expect(battleSpriteScale(999)).toBe(1);
+    expect(battleSpriteScale(99999)).toBe(1);
   });
 });
 
@@ -222,7 +222,7 @@ describe('unova dex completion', () => {
     expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
     expect(SPECIES_SEED[589]?.types).toEqual(['bug', 'steel']);
     expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
-    expect(SPECIES_SEED[906]).toBeUndefined();
+    expect(SPECIES_SEED[1026]).toBeUndefined();
   });
 
   it('gives unova evolutions level gates and locomotion', () => {
@@ -243,7 +243,7 @@ describe('kalos dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(72);
-    expect(SPECIES_SEED[906]).toBeUndefined();
+    expect(SPECIES_SEED[1026]).toBeUndefined();
   });
 
   it('maps canonical kalos names', () => {
@@ -282,7 +282,7 @@ describe('alola dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(88);
-    expect(SPECIES_SEED[906]).toBeUndefined();
+    expect(SPECIES_SEED[1026]).toBeUndefined();
   });
 
   it('maps canonical alola names', () => {
@@ -319,7 +319,7 @@ describe('galar dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(96);
-    expect(SPECIES_SEED[906]).toBeUndefined();
+    expect(SPECIES_SEED[1026]).toBeUndefined();
   });
 
   it('maps canonical galar names', () => {
@@ -345,5 +345,43 @@ describe('galar dex completion', () => {
     expect(locomotionOf(854)).toBe('floater');
     expect(locomotionOf(846)).toBe('swimmer');
     expect(locomotionOf(821)).toBe('flyer');
+  });
+});
+
+describe('paldea dex completion', () => {
+  it('covers all 120 paldea species', () => {
+    let count = 0;
+    for (let id = 906; id <= 1025; id += 1) {
+      if (SPECIES_SEED[id]) count += 1;
+    }
+    expect(count).toBe(120);
+    expect(SPECIES_SEED[1026]).toBeUndefined();
+  });
+
+  it('maps canonical paldea names', () => {
+    expect(speciesName(908)).toBe('Meowscarada');
+    expect(speciesName(1000)).toBe('Gholdengo');
+    expect(speciesName(1001)).toBe('Wo-Chien');
+    expect(speciesName(1002)).toBe('Chien-Pao');
+    expect(speciesName(1003)).toBe('Ting-Lu');
+    expect(speciesName(1004)).toBe('Chi-Yu');
+    expect(speciesName(1025)).toBe('Pecharunt');
+  });
+
+  it('keeps canonical typing for paldea', () => {
+    expect(SPECIES_SEED[908]?.types).toEqual(['grass', 'dark']);
+    expect(SPECIES_SEED[979]?.types).toEqual(['fighting', 'ghost']);
+    expect(SPECIES_SEED[998]?.types).toEqual(['dragon', 'ice']);
+    expect(SPECIES_SEED[1000]?.types).toEqual(['steel', 'ghost']);
+  });
+
+  it('gives paldea evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[906]?.evolvesTo).toEqual({ speciesId: 907, level: 16 });
+    expect(SPECIES_SEED[921]?.evolvesTo).toEqual({ speciesId: 922, level: 18 });
+    expect(SPECIES_SEED[996]?.evolvesTo).toEqual({ speciesId: 997, level: 35 });
+    expect(SPECIES_SEED[958]?.evolvesTo).toEqual({ speciesId: 959, level: 38 });
+    expect(locomotionOf(979)).toBe('floater');
+    expect(locomotionOf(1000)).toBe('floater');
+    expect(locomotionOf(959)).toBe('walker');
   });
 });
