@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPECIES_SEED, SPRITE_SCALE, locomotionOf, speciesName, spriteScale } from './pokedex';
+import { SPECIES_SEED, SPRITE_SCALE, battleSpriteScale, locomotionOf, speciesName, spriteScale } from './pokedex';
 import { BASE_STATS, moveEffectiveness } from '../systems/battle';
 import { KANTO_SEED } from './kanto';
 
@@ -36,6 +36,27 @@ describe('species seed integrity', () => {
     expect(SPECIES_SEED[10231]?.types).toEqual(['electric', 'grass']);
     expect(locomotionOf(100)).toBe('hopper');
     expect(locomotionOf(10232)).toBe('hopper');
+  });
+});
+
+describe('battle sprite scale cap', () => {
+  it('derives scales from canonical heights in meters', () => {
+    expect(spriteScale(25)).toBe(0.77);
+    expect(spriteScale(59)).toBe(1.22);
+    expect(spriteScale(95)).toBe(1.45);
+  });
+
+  it('clamps giant species for battle display', () => {
+    expect(spriteScale(208)).toBeGreaterThan(1.25);
+    expect(battleSpriteScale(208)).toBe(1.25);
+    expect(spriteScale(95)).toBeGreaterThan(1.25);
+    expect(battleSpriteScale(95)).toBe(1.25);
+  });
+
+  it('keeps small and mid species at their canonical scale', () => {
+    expect(battleSpriteScale(25)).toBe(spriteScale(25));
+    expect(battleSpriteScale(6)).toBe(spriteScale(6));
+    expect(battleSpriteScale(999)).toBe(1);
   });
 });
 

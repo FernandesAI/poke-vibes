@@ -108,3 +108,9 @@ export const SPRITE_SCALE: Record<number, number> = {
 export function spriteScale(speciesId: number): number {
   return SPRITE_SCALE[speciesId] ?? 1;
 }
+
+export const BATTLE_MAX_SPRITE_SCALE = 1.25;
+
+export function battleSpriteScale(speciesId: number): number {
+  return Math.min(spriteScale(speciesId), BATTLE_MAX_SPRITE_SCALE);
+}
