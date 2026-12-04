@@ -1,8 +1,13 @@
+import { useState } from 'preact/hooks';
 import { SPECIES_SEED } from '../data/pokedex';
 import type { SaveData } from '../save/save';
+import { goIconUrl } from '../sprites/go';
 import { spriteUrls } from '../sprites/registry';
 
+export type DexArtSource = 'art' | 'go';
+
 export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => void }) {
+  const [source, setSource] = useState<DexArtSource>('art');
   const species = Object.values(SPECIES_SEED);
   const caughtCount = save.dex.caught.length;
 
@@ -13,6 +18,14 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
           <h2>Pokédex · {caughtCount} caught</h2>
           <button class="close" onClick={onClose} aria-label="Close">
             ✕
+          </button>
+        </div>
+        <div class="dex-source">
+          <button class={source === 'art' ? 'active' : ''} onClick={() => setSource('art')}>
+            Pokédex art
+          </button>
+          <button class={source === 'go' ? 'active' : ''} onClick={() => setSource('go')}>
+            Pokémon GO
           </button>
         </div>
         <div class="dex-grid">
@@ -26,9 +39,11 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
                 </div>
               );
             }
+            const goUrl = goIconUrl(s.id, false);
+            const src = source === 'go' && goUrl ? goUrl : spriteUrls.officialArtwork(s.id);
             return (
               <div class={`dex-cell${caught ? ' caught' : ' seen'}`} key={s.id}>
-                <img src={spriteUrls.officialArtwork(s.id)} alt={s.name} loading="lazy" />
+                <img src={src} alt={s.name} loading="lazy" />
                 <span>
                   #{String(s.id).padStart(3, '0')} {caught ? s.name : '—'}
                 </span>

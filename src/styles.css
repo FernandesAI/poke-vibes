@@ -829,6 +829,21 @@ button:hover {
   color: #6b7690;
 }
 
+.dex-source {
+  display: flex;
+  gap: 0.35rem;
+  margin: 0 0 0.75rem;
+}
+
+.dex-source button {
+  font-size: 0.72rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.dex-source button.active {
+  background: #35507a;
+}
+
 .zoom-badge {
   position: absolute;
   top: 8px;
