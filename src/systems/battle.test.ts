@@ -77,6 +77,25 @@ describe('playerTurn', () => {
     expect(next.over).toBe(false);
   });
 
+  it('stamps the last landing attack for vfx', () => {
+    const state = startedBattle();
+    expect(state.attackSeq).toBe(0);
+    expect(state.lastAttack).toBeNull();
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(21), true);
+    expect(next.attackSeq).toBeGreaterThan(0);
+    expect(next.lastAttack?.seq).toBe(next.attackSeq);
+    expect(['player', 'wild']).toContain(next.lastAttack?.by);
+  });
+
+  it('credits the player side when its attack ends the exchange', () => {
+    const state = startedBattle();
+    state.wild.hp = 1;
+    const next = playerTurn(state, { kind: 'move', index: 0 }, mulberry32(5), true);
+    expect(next.wildFainted).toBe(true);
+    expect(next.lastAttack?.by).toBe('player');
+    expect(next.lastAttack?.seq).toBe(next.attackSeq);
+  });
+
   it('rests the wild pokemon instead of ending when it faints', () => {
     const state = startedBattle();
     state.wild.hp = 1;

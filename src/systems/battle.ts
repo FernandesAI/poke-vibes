@@ -83,6 +83,12 @@ export const STATUS_CHIP: Record<BattleStatus, string> = {
 
 export type BattleOutcome = 'won' | 'lost' | 'caught' | 'ran';
 
+export interface LastAttack {
+  by: 'player' | 'wild';
+  moveType: PokemonType;
+  seq: number;
+}
+
 export interface BattleState {
   player: BattleCombatant;
   wild: BattleCombatant;
@@ -92,6 +98,8 @@ export interface BattleState {
   outcome: BattleOutcome | null;
   ballsUsed: number;
   wildFainted: boolean;
+  attackSeq: number;
+  lastAttack: LastAttack | null;
 }
 
 export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | { kind: 'run' } | { kind: 'switch'; index: number };
@@ -275,6 +283,8 @@ export function beginBattle(player: BattleCombatant, wild: BattleCombatant): Bat
     outcome: null,
     ballsUsed: 0,
     wildFainted: false,
+    attackSeq: 0,
+    lastAttack: null,
   };
 }
 
@@ -341,6 +351,8 @@ function applyMove(state: BattleState, attacker: BattleCombatant, defender: Batt
   }
   const { damage, eff, crit } = computeDamage(attacker, defender, move, rng);
   defender.hp = Math.max(0, defender.hp - damage);
+  state.attackSeq += 1;
+  state.lastAttack = { by: defenderIsWild ? 'player' : 'wild', moveType: move.type, seq: state.attackSeq };
   if (crit) pushLog(state, 'A critical hit!');
   const line = effectivenessLabel(eff);
   if (line) pushLog(state, line);

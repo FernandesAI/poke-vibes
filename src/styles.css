@@ -782,7 +782,7 @@ button:hover {
   background: radial-gradient(circle, #fff 0 18%, var(--fx-color, #fff) 45%, transparent 72%);
   z-index: 7;
   pointer-events: none;
-  animation: impact-pop 0.5s ease-out forwards;
+  animation: impact-pop 0.5s ease-out var(--fx-delay, 0ms) both;
 }
 
 .battle-impact.impact-crit {
@@ -815,7 +815,7 @@ button:hover {
   text-shadow: 0 2px 4px rgba(10, 14, 24, 0.8);
   font-variant-numeric: tabular-nums;
   pointer-events: none;
-  animation: damage-float 0.85s ease-out forwards;
+  animation: damage-float 0.85s ease-out var(--fx-delay, 0ms) both;
 }
 
 .foe-damage {
@@ -844,11 +844,11 @@ button:hover {
 }
 
 .battle-stage.shake-soft {
-  animation: shake-soft 0.4s ease-out;
+  animation: shake-soft 0.4s ease-out var(--shake-delay, 0ms) backwards;
 }
 
 .battle-stage.shake-hard {
-  animation: shake-hard 0.45s ease-out;
+  animation: shake-hard 0.45s ease-out var(--shake-delay, 0ms) backwards;
 }
 
 @keyframes shake-soft {
@@ -1322,4 +1322,139 @@ button:hover {
 
 .toast {
   transition: opacity 0.4s ease;
+}
+
+.attack-projectile {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  z-index: 7;
+  pointer-events: none;
+  color: var(--proj-color, #fff);
+}
+
+.attack-projectile.to-foe {
+  animation: projectile-to-foe 0.42s cubic-bezier(0.25, 0.5, 0.45, 1) forwards;
+}
+
+.attack-projectile.to-ally {
+  animation: projectile-to-ally 0.42s cubic-bezier(0.25, 0.5, 0.45, 1) forwards;
+}
+
+@keyframes projectile-to-foe {
+  0% {
+    left: 20%;
+    top: 74%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 80%;
+    top: 54%;
+    opacity: 0;
+  }
+}
+
+@keyframes projectile-to-ally {
+  0% {
+    left: 80%;
+    top: 50%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    left: 20%;
+    top: 60%;
+    opacity: 0;
+  }
+}
+
+.proj-flame {
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: radial-gradient(circle at 35% 35%, #fff 0 20%, var(--proj-color) 55%, rgba(255, 120, 40, 0.2) 80%);
+  box-shadow: 0 0 12px 4px var(--proj-color), 0 6px 14px rgba(255, 120, 40, 0.55);
+}
+
+.proj-jet {
+  width: 30px;
+  height: 16px;
+  margin: -8px 0 0 -15px;
+  border-radius: 8px 14px 14px 8px;
+  background: radial-gradient(circle at 30% 50%, #fff 0 22%, var(--proj-color) 60%, transparent 85%);
+  box-shadow: 0 0 10px 3px var(--proj-color), 6px 0 10px -2px rgba(90, 167, 232, 0.6);
+}
+
+.proj-leaf {
+  border-radius: 0 60% 0 60%;
+  background: linear-gradient(135deg, #fff 0 18%, var(--proj-color) 55%, #3f7d33 100%);
+  box-shadow: 0 0 8px 2px rgba(127, 208, 105, 0.65);
+}
+
+.proj-bolt {
+  width: 14px;
+  height: 30px;
+  margin: -15px 0 0 -7px;
+  clip-path: polygon(55% 0, 100% 42%, 62% 42%, 78% 100%, 0 52%, 40% 52%, 22% 0);
+  background: linear-gradient(180deg, #fff 0 30%, var(--proj-color) 70%);
+  box-shadow: 0 0 14px 5px rgba(247, 217, 76, 0.8);
+}
+
+.proj-blob {
+  border-radius: 55% 45% 60% 40%;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.9) 0 18%, var(--proj-color) 55%, transparent 85%);
+  box-shadow: 0 0 12px 4px var(--proj-color), -6px 8px 8px -3px rgba(181, 103, 224, 0.5);
+}
+
+.proj-gust {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 3px solid rgba(159, 184, 240, 0.9);
+  border-left-color: transparent;
+  border-bottom-color: transparent;
+  box-shadow: 0 0 10px 2px rgba(159, 184, 240, 0.5), inset 0 0 8px 2px rgba(159, 184, 240, 0.35);
+}
+
+.proj-shard {
+  clip-path: polygon(50% 0, 100% 38%, 78% 100%, 22% 100%, 0 38%);
+  background: linear-gradient(160deg, #fff 0 25%, var(--proj-color) 60%, rgba(60, 70, 110, 0.7) 100%);
+  box-shadow: 0 0 10px 3px rgba(220, 235, 255, 0.6);
+}
+
+.proj-ring {
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border-radius: 50%;
+  border: 3px solid var(--proj-color);
+  box-shadow: 0 0 12px 4px rgba(181, 103, 224, 0.55), inset 0 0 10px 3px rgba(255, 255, 255, 0.4);
+}
+
+.proj-wisp {
+  border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, rgba(255, 255, 255, 0.75) 0 15%, var(--proj-color) 45%, transparent 75%);
+  box-shadow: 0 0 16px 6px rgba(150, 130, 200, 0.45);
+  filter: blur(0.5px);
+}
+
+.proj-flash {
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 40%, var(--proj-color) 70%, transparent 90%);
+  box-shadow: 0 0 8px 2px var(--proj-color);
 }
