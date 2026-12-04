@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SaveData } from '../save/save';
 import { spriteUrls } from '../sprites/registry';
 import { locomotionOf, speciesName } from '../data/pokedex';
+import { game } from '../game';
 import {
   bobOffset,
   createAgent,
@@ -15,6 +16,7 @@ import {
   type Agent,
   type LocomotionProfile,
 } from '../systems/locomotion';
+import { stepZoom } from '../systems/zoom';
 
 interface ResidentView {
   speciesId: number;
@@ -30,8 +32,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const legsRef = useRef<(HTMLImageElement | null)[]>([]);
   const shadowsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const agentsRef = useRef<Agent[]>([]);
+  const contentRef = useRef<HTMLDivElement>(null);
   const sizeRef = useRef({ width: 0, height: 0 });
   const [hour] = useState(() => new Date().getHours());
+  const [zoom, setZoom] = useState(1);
   const isNight = hour >= 20 || hour < 6;
 
   const residents: ResidentView[] = save.residents.map((r) => ({
@@ -41,6 +45,17 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     profile: locomotionOf(r.speciesId),
   }));
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      setZoom((z) => stepZoom(z, e.deltaY));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -97,7 +112,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           }
           if (agent.stepping && agent.mode === 'move' && prevLegDir[i] !== agent.legDir) {
             const kick = -agent.facing * (5 + Math.random() * 3);
-            spawnDust(container, px, Math.round((agent.y / 100) * height), Math.round(kick));
+            const content = contentRef.current;
+            if (content) spawnDust(content, px, Math.round((agent.y / 100) * height), Math.round(kick));
           }
           prevLegDir[i] = agent.legDir;
         } else {
@@ -125,11 +141,29 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     );
   }
 
+  const ballCount = Math.max(1, Math.min(8, Math.ceil(save.resources.pokeBalls / 5)));
+
+  const gatherBalls = () => {
+    const payout = game.clickBallPile();
+    const content = contentRef.current;
+    if (content) spawnFloater(content, `+${payout.gain}`, payout.lucky);
+  };
+
   return (
-    <div class={`scene ${isNight ? 'night' : 'day'}`} ref={containerRef}>
-      <div class="sun-moon" aria-hidden="true" />
-      <Pond />
-      {residents.map((resident, i) => (
+    <div
+      class={`scene ${isNight ? 'night' : 'day'}`}
+      ref={containerRef}
+      title="Scroll to zoom"
+    >
+      <div class="scene-content" style={{ transform: `scale(${zoom})` }} ref={contentRef}>
+        <div class="sun-moon" aria-hidden="true" />
+        <Pond />
+        <button class="ball-pile" aria-label="Gather Poké Balls" onClick={gatherBalls}>
+          {Array.from({ length: ballCount }, (_, i) => (
+            <span class="ball" key={i} aria-hidden="true" />
+          ))}
+        </button>
+        {residents.map((resident, i) => (
         <div
           key={`${resident.speciesId}-${i}`}
           class={`resident profile-${resident.profile}`}
@@ -168,6 +202,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           <span class="level-badge">Lv {resident.level}</span>
         </div>
       ))}
+      </div>
     </div>
   );
 }
@@ -180,6 +215,14 @@ function spawnDust(container: HTMLElement, px: number, py: number, kick: number)
   dust.style.setProperty('--kick', `${kick}px`);
   container.appendChild(dust);
   window.setTimeout(() => dust.remove(), 600);
+}
+
+function spawnFloater(parent: HTMLElement, text: string, lucky: boolean): void {
+  const floater = document.createElement('div');
+  floater.className = lucky ? 'ball-float lucky' : 'ball-float';
+  floater.textContent = lucky ? `Lucky find ${text}` : text;
+  parent.appendChild(floater);
+  window.setTimeout(() => floater.remove(), 800);
 }
 
 function Pond() {

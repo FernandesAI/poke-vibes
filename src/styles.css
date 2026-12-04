@@ -243,6 +243,97 @@ button:hover {
   font-weight: 600;
 }
 
+.scene-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.ball-pile {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  background: transparent;
+  border: none;
+  padding: 6px;
+  cursor: pointer;
+}
+
+.ball-pile:hover {
+  background: transparent;
+}
+
+.ball-pile .ball {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid #141828;
+  background: linear-gradient(#e5484d 0 44%, #20263a 44% 56%, #f4f6fb 56% 100%);
+  box-shadow: inset -2px -2px 3px rgba(0, 0, 0, 0.25);
+  margin-left: -4px;
+  transition: transform 0.1s;
+}
+
+.ball-pile .ball:first-child {
+  margin-left: 0;
+}
+
+.ball-pile:hover .ball {
+  transform: translateY(-1px);
+}
+
+.ball-pile:active .ball {
+  transform: translateY(1px) scale(0.9);
+}
+
+.ball-float {
+  position: absolute;
+  left: 26px;
+  bottom: 40px;
+  z-index: 6;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 3px rgba(10, 14, 24, 0.6);
+  pointer-events: none;
+  animation: ball-float-up 0.8s ease-out forwards;
+}
+
+.ball-float.lucky {
+  color: #f2c94c;
+}
+
+@keyframes ball-float-up {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-26px);
+  }
+}
+
+.buy-ball {
+  background: #2f5d7d;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  margin-left: 0.5rem;
+}
+
+.buy-ball:hover {
+  background: #37709a;
+}
+
+.buy-ball:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .hud {
   display: grid;
   grid-template-columns: 1fr;
