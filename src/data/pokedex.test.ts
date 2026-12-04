@@ -222,7 +222,7 @@ describe('unova dex completion', () => {
     expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
     expect(SPECIES_SEED[589]?.types).toEqual(['bug', 'steel']);
     expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
-    expect(SPECIES_SEED[689]).toBeUndefined();
+    expect(SPECIES_SEED[722]).toBeUndefined();
   });
 
   it('gives unova evolutions level gates and locomotion', () => {
@@ -233,5 +233,44 @@ describe('unova dex completion', () => {
     expect(locomotionOf(580)).toBe('swimmer');
     expect(locomotionOf(627)).toBe('flyer');
     expect(locomotionOf(562)).toBe('floater');
+  });
+});
+
+describe('kalos dex completion', () => {
+  it('covers all 72 kalos species', () => {
+    let count = 0;
+    for (let id = 650; id <= 721; id += 1) {
+      if (SPECIES_SEED[id]) count += 1;
+    }
+    expect(count).toBe(72);
+    expect(SPECIES_SEED[722]).toBeUndefined();
+  });
+
+  it('maps canonical kalos names', () => {
+    expect(speciesName(658)).toBe('Greninja');
+    expect(speciesName(669)).toBe('Flab\u00e9b\u00e9');
+    expect(speciesName(681)).toBe('Aegislash');
+    expect(speciesName(700)).toBe('Sylveon');
+    expect(speciesName(719)).toBe('Diancie');
+  });
+
+  it('keeps canonical typing for kalos, fairy and steel included', () => {
+    expect(SPECIES_SEED[700]?.types).toEqual(['fairy']);
+    expect(SPECIES_SEED[707]?.types).toEqual(['steel', 'fairy']);
+    expect(SPECIES_SEED[681]?.types).toEqual(['steel', 'ghost']);
+    expect(SPECIES_SEED[719]?.types).toEqual(['rock', 'fairy']);
+    expect(SPECIES_SEED[718]?.types).toEqual(['dragon', 'ground']);
+  });
+
+  it('gives kalos evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[650]?.evolvesTo).toEqual({ speciesId: 651, level: 16 });
+    expect(SPECIES_SEED[653]?.evolvesTo).toEqual({ speciesId: 654, level: 16 });
+    expect(SPECIES_SEED[656]?.evolvesTo).toEqual({ speciesId: 657, level: 16 });
+    expect(SPECIES_SEED[679]?.evolvesTo).toEqual({ speciesId: 680, level: 35 });
+    expect(SPECIES_SEED[714]?.evolvesTo).toEqual({ speciesId: 715, level: 48 });
+    expect(locomotionOf(681)).toBe('floater');
+    expect(locomotionOf(710)).toBe('floater');
+    expect(locomotionOf(715)).toBe('flyer');
+    expect(locomotionOf(692)).toBe('swimmer');
   });
 });

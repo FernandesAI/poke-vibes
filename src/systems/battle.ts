@@ -4,6 +4,7 @@ import { JOHTO_BASE_STATS } from '../data/johto';
 import { HOENN_BASE_STATS } from '../data/hoenn';
 import { SINNOH_BASE_STATS } from '../data/sinnoh';
 import { UNOVA_BASE_STATS } from '../data/unova';
+import { KALOS_BASE_STATS } from '../data/kalos';
 import { mulberry32, type Rng } from './locomotion';
 
 export type PokemonType =
@@ -117,6 +118,7 @@ export const BASE_STATS: Record<number, { hp: number; attack: number; defense: n
   ...HOENN_BASE_STATS,
   ...SINNOH_BASE_STATS,
   ...UNOVA_BASE_STATS,
+  ...KALOS_BASE_STATS,
   1: { hp: 45, attack: 49, defense: 49, speed: 45 },
   2: { hp: 60, attack: 62, defense: 63, speed: 60 },
   3: { hp: 80, attack: 82, defense: 83, speed: 80 },
