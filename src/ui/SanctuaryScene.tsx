@@ -88,7 +88,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           img.style.transform = bodyTf;
           const legs = legsRef.current[i];
           if (legs) {
-            legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) scaleX(${leg.flip})`;
+            legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
           }
           const shadow = shadowsRef.current[i];
           if (shadow) {
