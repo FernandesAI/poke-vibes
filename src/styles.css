@@ -665,8 +665,8 @@ button:hover {
   transform: translateY(100%);
 }
 
-.stage-cinematic .letterbox-top,
-.stage-cinematic .letterbox-bottom {
+.stage-intro .letterbox-top,
+.stage-intro .letterbox-bottom {
   transform: translateY(0);
 }
 
@@ -1136,7 +1136,13 @@ button:hover {
 
 .battle-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.move-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
@@ -1147,6 +1153,78 @@ button:hover {
   flex-direction: column;
   align-items: center;
   gap: 1px;
+}
+
+.move-btn {
+  position: relative;
+  align-items: stretch;
+  text-align: left;
+  gap: 2px;
+  padding: 0.45rem 0.65rem 0.45rem 0.75rem;
+  border-left: 3px solid var(--move-color, #6b7690);
+  overflow: hidden;
+  animation: move-in 0.32s ease backwards;
+  animation-delay: calc(var(--i, 0) * 60ms);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.move-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--move-color, transparent);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+  pointer-events: none;
+}
+
+.move-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+
+.move-btn:hover:not(:disabled)::after {
+  opacity: 0.08;
+}
+
+.move-btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+.move-name {
+  position: relative;
+  z-index: 1;
+  font-weight: 600;
+}
+
+.move-btn .move-power {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  padding: 0.05rem 0.35rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes move-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.utility-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.utility-btn {
+  flex: 1 1 auto;
 }
 
 .battle-actions .party-slot {
@@ -1178,6 +1256,10 @@ button:hover {
 
 .auto-on:hover {
   background: #a37f24;
+}
+
+.ball-btn:not(:disabled) {
+  border-color: #7c5c9e;
 }
 
 .battle-hint {

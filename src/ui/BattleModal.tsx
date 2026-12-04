@@ -284,37 +284,51 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           </div>
         ) : (
           <div class="battle-actions">
-            {!resting &&
-              battle.player.moves.map((move, i) => (
-                <button key={move.id} disabled={auto || intro} onClick={() => game.battleAction({ kind: 'move', index: i })}>
-                  {move.name}
-                  <span class="move-power">
-                    {move.power} · {move.type}
-                  </span>
-                </button>
-              ))}
-            {!resting &&
-              partyView.length > 1 &&
-              partyView.map((member) => (
-                <button
-                  key={member.index}
-                  class={member.active ? 'party-slot party-active' : 'party-slot'}
-                  disabled={auto || intro || member.active}
-                  onClick={() => game.battleAction({ kind: 'switch', index: member.index })}
-                >
-                  {member.active ? `${member.name} is out` : `Switch: ${member.name}`}
-                  <span class="move-power">Lv {member.level}</span>
-                </button>
-              ))}
-            <button disabled={auto || intro || balls <= 0} onClick={() => game.battleAction({ kind: 'ball' })}>
-              Throw Ball <span class="move-power">×{balls}</span>
-            </button>
-            <button disabled={auto || intro} onClick={() => game.battleAction({ kind: 'run' })}>
-              {resting ? 'Let it rest' : 'Run'}
-            </button>
-            <button class={auto ? 'auto-on' : ''} onClick={() => setAuto((a) => !a)}>
-              {auto ? 'Auto: ON' : 'Auto: OFF'}
-            </button>
+            <div class="move-grid">
+              {!resting &&
+                battle.player.moves.map((move, i) => (
+                  <button
+                    key={move.id}
+                    class="move-btn"
+                    style={{ '--move-color': typeColor(move.type), '--i': `${i}` } as Record<string, string>}
+                    disabled={auto || intro}
+                    onClick={() => game.battleAction({ kind: 'move', index: i })}
+                  >
+                    <span class="move-name">{move.name}</span>
+                    <span class="move-power">
+                      {move.power} · {move.type}
+                    </span>
+                  </button>
+                ))}
+            </div>
+            <div class="utility-row">
+              {!resting &&
+                partyView.length > 1 &&
+                partyView.map((member) => (
+                  <button
+                    key={member.index}
+                    class={member.active ? 'party-slot party-active' : 'party-slot'}
+                    disabled={auto || intro || member.active}
+                    onClick={() => game.battleAction({ kind: 'switch', index: member.index })}
+                  >
+                    {member.active ? `${member.name} is out` : `Switch: ${member.name}`}
+                    <span class="move-power">Lv {member.level}</span>
+                  </button>
+                ))}
+              <button
+                class="utility-btn ball-btn"
+                disabled={auto || intro || balls <= 0}
+                onClick={() => game.battleAction({ kind: 'ball' })}
+              >
+                Throw Ball <span class="move-power">×{balls}</span>
+              </button>
+              <button class="utility-btn" disabled={auto || intro} onClick={() => game.battleAction({ kind: 'run' })}>
+                {resting ? 'Let it rest' : 'Run'}
+              </button>
+              <button class={auto ? 'utility-btn auto-on' : 'utility-btn'} onClick={() => setAuto((a) => !a)}>
+                {auto ? 'Auto: ON' : 'Auto: OFF'}
+              </button>
+            </div>
           </div>
         )}
 
