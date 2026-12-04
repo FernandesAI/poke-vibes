@@ -1,4 +1,4 @@
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
 
@@ -33,6 +33,7 @@ export interface SaveResident {
   happiness: number;
   shiny: boolean;
   joinedAt: number;
+  lastPetAt: number;
 }
 
 export interface SaveData {
@@ -168,6 +169,7 @@ function sanitizeResidents(raw: unknown): SaveResident[] {
       happiness: isFiniteNumber(r.happiness) && r.happiness >= 0 && r.happiness <= 255 ? r.happiness : 70,
       shiny: r.shiny === true,
       joinedAt: isFiniteNumber(r.joinedAt) ? r.joinedAt : now,
+      lastPetAt: isFiniteNumber(r.lastPetAt) && r.lastPetAt >= 0 ? r.lastPetAt : 0,
     });
   }
   return out;

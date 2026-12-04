@@ -11,7 +11,7 @@ describe('SaveManager', () => {
   it('creates a fresh save when none exists', async () => {
     const manager = new SaveManager(new MemorySaveStorage());
     const save = await manager.load(1234);
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
     expect(save.resources.pokeBalls).toBe(5);
     expect(save.createdAt).toBe(1234);
   });
@@ -36,7 +36,7 @@ describe('SaveManager', () => {
     await storage.set('{not json');
     const manager = new SaveManager(storage);
     const save = await manager.load();
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
     expect(save.residents).toEqual([]);
   });
 
@@ -54,6 +54,7 @@ describe('SaveManager', () => {
         happiness: 120,
         shiny: false,
         joinedAt: 1,
+      lastPetAt: 0,
       });
     });
     const exported = manager.export();
@@ -73,7 +74,7 @@ describe('migrate', () => {
       resources: { pokeBalls: -3 },
       settings: { battleMode: 'hardcore', replaySpeed: -1 },
     });
-    expect(save.version).toBe(2);
+    expect(save.version).toBe(3);
     expect(save.residents).toHaveLength(1);
     expect(save.residents[0]?.speciesId).toBe(25);
     expect(save.residents[0]?.level).toBe(100);
@@ -125,10 +126,43 @@ describe('save v1 -> v2 migration', () => {
       settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
     };
     const migrated = migrate(v1);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(3);
     expect(migrated.resources.berries).toEqual({});
     expect(migrated.foragePlots).toHaveLength(4);
     expect(migrated.residents[0]?.hunger).toBe(80);
     expect(migrated.residents[0]?.speciesId).toBe(4);
+  });
+});
+
+describe('save v2 -> v3 migration', () => {
+  it('adds pet bookkeeping to phase-1 residents', () => {
+    const v2 = {
+      version: 2,
+      createdAt: 1000,
+      updatedAt: 1000,
+      lastSeenAt: 1000,
+      trainer: { name: 'Leaf', starterSpeciesId: 4, startedAt: 1000 },
+      resources: { pokeBalls: 3, greatBalls: 1, ultraBalls: 0, pokeDollars: 900, berries: {} },
+      foragePlots: [{ slot: 0, berry: 'cheri', progress: 0, respawnMinutes: 0 }],
+      residents: [
+        {
+          speciesId: 4,
+          nickname: null,
+          level: 7,
+          exp: 400,
+          hunger: 80,
+          happiness: 90,
+          shiny: false,
+          joinedAt: 900,
+        },
+      ],
+      dex: { seen: [4], caught: [4], shiny: [] },
+      progress: { idleMinutes: 42 },
+      settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
+    };
+    const migrated = migrate(v2);
+    expect(migrated.version).toBe(3);
+    expect(migrated.residents[0]?.lastPetAt).toBe(0);
+    expect(migrated.residents[0]?.happiness).toBe(90);
   });
 });
