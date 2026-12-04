@@ -1052,34 +1052,37 @@ button:hover {
   z-index: 1;
   object-fit: contain;
   image-rendering: pixelated;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .flap-layer {
   display: block;
   animation: wing-flap 0.72s ease-in-out infinite;
-  transform-origin: 50% 55%;
+  transform-origin: 50% 60%;
   will-change: transform;
+  backface-visibility: hidden;
 }
 
 @keyframes wing-flap {
   0%,
   100% {
-    transform: translateY(0) scaleX(1) skewX(0deg);
+    transform: translateY(0) scaleX(1);
   }
-  15% {
-    transform: translateY(-2.5px) scaleX(1.045) skewX(-2.5deg);
+  18% {
+    transform: translateY(-2.5px) scaleX(1.02);
   }
-  30% {
-    transform: translateY(-0.5px) scaleX(0.955) skewX(2deg);
+  36% {
+    transform: translateY(-0.5px) scaleX(0.985);
   }
-  45% {
-    transform: translateY(-2.5px) scaleX(1.04) skewX(-2deg);
+  54% {
+    transform: translateY(-2px) scaleX(1.015);
   }
-  60% {
-    transform: translateY(-0.5px) scaleX(0.96) skewX(1.5deg);
+  72% {
+    transform: translateY(-0.5px) scaleX(0.99);
   }
-  80% {
-    transform: translateY(-1px) scaleX(0.99) skewX(0.5deg);
+  86% {
+    transform: translateY(-1px) scaleX(1);
   }
 }
 
