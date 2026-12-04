@@ -222,7 +222,7 @@ describe('unova dex completion', () => {
     expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
     expect(SPECIES_SEED[589]?.types).toEqual(['bug', 'steel']);
     expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
-    expect(SPECIES_SEED[810]).toBeUndefined();
+    expect(SPECIES_SEED[906]).toBeUndefined();
   });
 
   it('gives unova evolutions level gates and locomotion', () => {
@@ -243,7 +243,7 @@ describe('kalos dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(72);
-    expect(SPECIES_SEED[810]).toBeUndefined();
+    expect(SPECIES_SEED[906]).toBeUndefined();
   });
 
   it('maps canonical kalos names', () => {
@@ -282,7 +282,7 @@ describe('alola dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(88);
-    expect(SPECIES_SEED[810]).toBeUndefined();
+    expect(SPECIES_SEED[906]).toBeUndefined();
   });
 
   it('maps canonical alola names', () => {
@@ -309,5 +309,41 @@ describe('alola dex completion', () => {
     expect(locomotionOf(778)).toBe('floater');
     expect(locomotionOf(746)).toBe('swimmer');
     expect(locomotionOf(734)).toBe('walker');
+  });
+});
+
+describe('galar dex completion', () => {
+  it('covers all 96 galar species', () => {
+    let count = 0;
+    for (let id = 810; id <= 905; id += 1) {
+      if (SPECIES_SEED[id]) count += 1;
+    }
+    expect(count).toBe(96);
+    expect(SPECIES_SEED[906]).toBeUndefined();
+  });
+
+  it('maps canonical galar names', () => {
+    expect(speciesName(812)).toBe('Rillaboom');
+    expect(speciesName(855)).toBe('Polteageist');
+    expect(speciesName(865)).toBe("Sirfetch'd");
+    expect(speciesName(866)).toBe('Mr. Rime');
+    expect(speciesName(887)).toBe('Dragapult');
+  });
+
+  it('keeps canonical typing for galar', () => {
+    expect(SPECIES_SEED[887]?.types).toEqual(['dragon', 'ghost']);
+    expect(SPECIES_SEED[888]?.types).toEqual(['fairy']);
+    expect(SPECIES_SEED[890]?.types).toEqual(['poison', 'dragon']);
+    expect(SPECIES_SEED[839]?.types).toEqual(['rock', 'fire']);
+  });
+
+  it('gives galar evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[810]?.evolvesTo).toEqual({ speciesId: 811, level: 16 });
+    expect(SPECIES_SEED[885]?.evolvesTo).toEqual({ speciesId: 886, level: 50 });
+    expect(SPECIES_SEED[886]?.evolvesTo).toEqual({ speciesId: 887, level: 60 });
+    expect(locomotionOf(887)).toBe('floater');
+    expect(locomotionOf(854)).toBe('floater');
+    expect(locomotionOf(846)).toBe('swimmer');
+    expect(locomotionOf(821)).toBe('flyer');
   });
 });

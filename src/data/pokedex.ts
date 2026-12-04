@@ -5,6 +5,7 @@ import { SINNOH_LOCOMOTION, SINNOH_SEED, SINNOH_SPRITE_SCALE } from './sinnoh';
 import { UNOVA_LOCOMOTION, UNOVA_SEED, UNOVA_SPRITE_SCALE } from './unova';
 import { KALOS_LOCOMOTION, KALOS_SEED, KALOS_SPRITE_SCALE } from './kalos';
 import { ALOLA_LOCOMOTION, ALOLA_SEED, ALOLA_SPRITE_SCALE } from './alola';
+import { GALAR_LOCOMOTION, GALAR_SEED, GALAR_SPRITE_SCALE } from './galar';
 
 export type Locomotion = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
 
@@ -39,6 +40,7 @@ const LOCOMOTION_BY_SPECIES: Record<number, Locomotion> = {
   ...UNOVA_LOCOMOTION,
   ...KALOS_LOCOMOTION,
   ...ALOLA_LOCOMOTION,
+  ...GALAR_LOCOMOTION,
   ...HAND_LOCOMOTION,
 };
 
@@ -56,6 +58,7 @@ export const SPECIES_SEED: Record<number, SpeciesSeed> = {
   ...UNOVA_SEED,
   ...KALOS_SEED,
   ...ALOLA_SEED,
+  ...GALAR_SEED,
   1: { id: 1, name: 'Bulbasaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 2, level: 16 } },
   2: { id: 2, name: 'Ivysaur', types: ['grass', 'poison'], baseHappiness: 70, evolvesTo: { speciesId: 3, level: 32 } },
   3: { id: 3, name: 'Venusaur', types: ['grass', 'poison'], baseHappiness: 70 },
@@ -101,6 +104,7 @@ export const SPRITE_SCALE: Record<number, number> = {
   ...UNOVA_SPRITE_SCALE,
   ...KALOS_SPRITE_SCALE,
   ...ALOLA_SPRITE_SCALE,
+  ...GALAR_SPRITE_SCALE,
   1: 0.9, 2: 1.0, 3: 1.2,
   4: 0.8, 5: 0.95, 6: 1.25,
   7: 0.8, 8: 0.95, 9: 1.2,
