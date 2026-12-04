@@ -11,6 +11,7 @@ function saveWith(options: { lastSeenAt: number; residents?: number }): SaveData
       nickname: null,
       level: 5,
       exp: 0,
+      hunger: 80,
       happiness: 70,
       shiny: false,
       joinedAt: options.lastSeenAt,

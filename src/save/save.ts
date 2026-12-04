@@ -1,4 +1,4 @@
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
 
@@ -14,6 +14,14 @@ export interface SaveResources {
   greatBalls: number;
   ultraBalls: number;
   pokeDollars: number;
+  berries: Record<string, number>;
+}
+
+export interface ForagePlotState {
+  slot: number;
+  berry: string | null;
+  progress: number;
+  respawnMinutes: number;
 }
 
 export interface SaveResident {
@@ -21,6 +29,7 @@ export interface SaveResident {
   nickname: string | null;
   level: number;
   exp: number;
+  hunger: number;
   happiness: number;
   shiny: boolean;
   joinedAt: number;
@@ -37,6 +46,7 @@ export interface SaveData {
     startedAt: number;
   };
   resources: SaveResources;
+  foragePlots: ForagePlotState[];
   residents: SaveResident[];
   dex: {
     seen: number[];
@@ -65,7 +75,14 @@ export function createNewSave(now: number = Date.now()): SaveData {
       greatBalls: 0,
       ultraBalls: 0,
       pokeDollars: 500,
+      berries: {},
     },
+    foragePlots: [
+      { slot: 0, berry: 'cheri', progress: 0, respawnMinutes: 0 },
+      { slot: 1, berry: 'oran', progress: 0, respawnMinutes: 0 },
+      { slot: 2, berry: 'sitrus', progress: 0, respawnMinutes: 0 },
+      { slot: 3, berry: 'oran', progress: 0, respawnMinutes: 0 },
+    ],
     residents: [],
     dex: {
       seen: [],
@@ -100,17 +117,30 @@ function sanitizeSettings(raw: unknown): SaveSettings {
   };
 }
 
+function clampCount(v: unknown, fallback: number): number {
+  return isFiniteNumber(v) && v >= 0 ? Math.floor(v) : fallback;
+}
+
+function sanitizeBerries(raw: unknown): Record<string, number> {
+  if (typeof raw !== 'object' || raw === null) return {};
+  const out: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const count = clampCount(value, 0);
+    if (count > 0 && /^[a-z-]+$/.test(key)) out[key] = count;
+  }
+  return out;
+}
+
 function sanitizeResources(raw: unknown): SaveResources {
   const defaults = createNewSave().resources;
-  if (typeof raw !== 'object' || raw === null) return defaults;
+  if (typeof raw !== 'object' || raw === null) return { ...defaults, berries: {} };
   const r = raw as Record<string, unknown>;
-  const clamp = (v: unknown, fallback: number): number =>
-    isFiniteNumber(v) && v >= 0 ? Math.floor(v) : fallback;
   return {
-    pokeBalls: clamp(r.pokeBalls, defaults.pokeBalls),
-    greatBalls: clamp(r.greatBalls, 0),
-    ultraBalls: clamp(r.ultraBalls, 0),
-    pokeDollars: clamp(r.pokeDollars, defaults.pokeDollars),
+    pokeBalls: clampCount(r.pokeBalls, defaults.pokeBalls),
+    greatBalls: clampCount(r.greatBalls, 0),
+    ultraBalls: clampCount(r.ultraBalls, 0),
+    pokeDollars: clampCount(r.pokeDollars, defaults.pokeDollars),
+    berries: sanitizeBerries(r.berries),
   };
 }
 
@@ -132,11 +162,33 @@ function sanitizeResidents(raw: unknown): SaveResident[] {
     out.push({
       speciesId: r.speciesId,
       nickname: typeof r.nickname === 'string' ? r.nickname : null,
-      level: isFiniteNumber(r.level) && r.level >= 1 && r.level <= 100 ? r.level : 5,
+      level: clampCount(r.level, 5) === 0 ? 5 : Math.min(100, clampCount(r.level, 5)),
       exp: isFiniteNumber(r.exp) && r.exp >= 0 ? r.exp : 0,
+      hunger: isFiniteNumber(r.hunger) ? Math.min(100, Math.max(0, r.hunger)) : 80,
       happiness: isFiniteNumber(r.happiness) && r.happiness >= 0 && r.happiness <= 255 ? r.happiness : 70,
       shiny: r.shiny === true,
       joinedAt: isFiniteNumber(r.joinedAt) ? r.joinedAt : now,
+    });
+  }
+  return out;
+}
+
+function sanitizePlots(raw: unknown): ForagePlotState[] {
+  const defaults = createNewSave().foragePlots;
+  if (!Array.isArray(raw)) return defaults;
+  const out: ForagePlotState[] = [];
+  for (let slot = 0; slot < defaults.length; slot++) {
+    const entry = raw.find((p) => typeof p === 'object' && p !== null && (p as Record<string, unknown>).slot === slot);
+    if (!entry) {
+      out.push(defaults[slot] as ForagePlotState);
+      continue;
+    }
+    const r = entry as Record<string, unknown>;
+    out.push({
+      slot,
+      berry: typeof r.berry === 'string' && /^[a-z-]+$/.test(r.berry) ? r.berry : null,
+      progress: clampCount(r.progress, 0),
+      respawnMinutes: clampCount(r.respawnMinutes, 0),
     });
   }
   return out;
@@ -161,6 +213,7 @@ export function migrate(raw: unknown): SaveData {
       startedAt: isFiniteNumber(trainer.startedAt) ? trainer.startedAt : createdAt,
     },
     resources: sanitizeResources(r.resources),
+    foragePlots: sanitizePlots(r.foragePlots),
     residents: sanitizeResidents(r.residents),
     dex: {
       seen: sanitizeIdList(dex.seen),

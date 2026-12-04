@@ -1,0 +1,42 @@
+import { useEffect, useState } from 'preact/hooks';
+import { speciesName } from '../data/pokedex';
+import { spriteUrls } from '../sprites/registry';
+
+export function EvolutionOverlay({
+  fromSpecies,
+  toSpecies,
+  onDone,
+}: {
+  fromSpecies: number;
+  toSpecies: number;
+  onDone: () => void;
+}) {
+  const [phase, setPhase] = useState<'flash' | 'reveal'>('flash');
+
+  useEffect(() => {
+    const t = setTimeout(() => setPhase('reveal'), 1800);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== 'reveal') return;
+    const t = setTimeout(onDone, 4000);
+    return () => clearTimeout(t);
+  }, [phase, onDone]);
+
+  return (
+    <div class={`evolution-overlay ${phase}`}>
+      {phase === 'flash' ? (
+        <div class="evolution-flash" aria-hidden="true" />
+      ) : (
+        <div class="evolution-reveal">
+          <img src={spriteUrls.showdown(toSpecies)} alt={speciesName(toSpecies)} />
+          <p>
+            Congratulations! Your {speciesName(fromSpecies)} evolved into{' '}
+            <strong>{speciesName(toSpecies)}</strong>!
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

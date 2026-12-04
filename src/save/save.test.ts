@@ -11,7 +11,7 @@ describe('SaveManager', () => {
   it('creates a fresh save when none exists', async () => {
     const manager = new SaveManager(new MemorySaveStorage());
     const save = await manager.load(1234);
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     expect(save.resources.pokeBalls).toBe(5);
     expect(save.createdAt).toBe(1234);
   });
@@ -36,7 +36,7 @@ describe('SaveManager', () => {
     await storage.set('{not json');
     const manager = new SaveManager(storage);
     const save = await manager.load();
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     expect(save.residents).toEqual([]);
   });
 
@@ -50,6 +50,7 @@ describe('SaveManager', () => {
         nickname: 'Sparky',
         level: 12,
         exp: 340,
+        hunger: 60,
         happiness: 120,
         shiny: false,
         joinedAt: 1,
@@ -66,16 +67,16 @@ describe('SaveManager', () => {
 describe('migrate', () => {
   it('repairs garbage input into a valid save', () => {
     const save = migrate({
-      version: 999,
+      version: 1,
       residents: [{ speciesId: -5 }, 'junk', { speciesId: 25, level: 9999 }],
       dex: { seen: [0, 25, 'x', 6.5, 99999] },
       resources: { pokeBalls: -3 },
       settings: { battleMode: 'hardcore', replaySpeed: -1 },
     });
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     expect(save.residents).toHaveLength(1);
     expect(save.residents[0]?.speciesId).toBe(25);
-    expect(save.residents[0]?.level).toBe(5);
+    expect(save.residents[0]?.level).toBe(100);
     expect(save.dex.seen).toEqual([25]);
     expect(save.resources.pokeBalls).toBe(5);
     expect(save.settings.battleMode).toBe('manual');
@@ -104,5 +105,30 @@ describe('LocalStorageSaveStorage', () => {
     const storage = new LocalStorageSaveStorage();
     await storage.set('{"version":1}');
     expect(await storage.get()).toBe('{"version":1}');
+  });
+});
+
+describe('save v1 -> v2 migration', () => {
+  it('adds berries, plots and hunger to a phase-0 save', async () => {
+    const v1 = {
+      version: 1,
+      createdAt: 1000,
+      updatedAt: 1000,
+      lastSeenAt: 1000,
+      trainer: { name: 'Leaf', starterSpeciesId: null, startedAt: 1000 },
+      resources: { pokeBalls: 3, greatBalls: 1, ultraBalls: 0, pokeDollars: 900 },
+      residents: [
+        { speciesId: 4, nickname: null, level: 7, exp: 400, happiness: 90, shiny: false, joinedAt: 900 },
+      ],
+      dex: { seen: [4], caught: [4], shiny: [] },
+      progress: { idleMinutes: 42 },
+      settings: { battleMode: 'manual', replaySpeed: 1, reducedMotion: false, soundMuted: false },
+    };
+    const migrated = migrate(v1);
+    expect(migrated.version).toBe(2);
+    expect(migrated.resources.berries).toEqual({});
+    expect(migrated.foragePlots).toHaveLength(4);
+    expect(migrated.residents[0]?.hunger).toBe(80);
+    expect(migrated.residents[0]?.speciesId).toBe(4);
   });
 });

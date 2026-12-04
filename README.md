@@ -11,7 +11,7 @@ A cozy, non-commercial idle browser game built with [PokéAPI](https://pokeapi.c
 ## Roadmap
 
 - **Phase 0 — Foundations (this milestone):** Vite + TypeScript + Preact scaffold, PokéAPI client with ETag caching + retry/backoff + stale fallback, sprite/cries registry, versioned save system (localStorage, autosave, export/import, migration), game clock with 1-min simulation resolution and offline catch-up, CI + GitHub Pages deploy.
-- **Phase 1 — MVP loop:** starter selection, sanctuary scene, berry foraging, hunger/happiness/exp, evolutions, Pokédex panel.
+- **Phase 1 — MVP loop (current):** starter selection (9 starters, gen 1–3), sanctuary scene with wandering/animated residents and day-night tint, berry forage plots, hunger/happiness/exp with level-ups, evolutions with Showdown reveal, Pokédex panel, save schema v2 with v1 migration.
 - **Phase 2 — Collection:** biomes, visitor attraction, befriending, nursery, shiny hunting, abilities, weather.
 - **Phase 3 — Watch/chill juice:** resident interactions, petting, photo mode, audio, decorations.
 - **Phase 4 — Depth:** manual battles (with auto-assist for new players), ball economy, expeditions, gym gauntlets, prestige, generation rollout.
