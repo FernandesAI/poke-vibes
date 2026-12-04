@@ -5,6 +5,7 @@ import { SaveManager, LocalStorageSaveStorage, createNewSave, type SaveData } fr
 import { PokeApiClient } from './api/pokeapi';
 import { IdbPokeApiCache } from './api/idbCache';
 import { simulateMinutes, type SimEvent } from './systems/simulation';
+import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
 import { SPECIES_SEED } from './data/pokedex';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
@@ -123,6 +124,30 @@ class GameController {
     this.setSave();
     this.emit();
     void saveManager.persist();
+  }
+
+  clickBallPile(): BallPayout {
+    const payout = ballClickPayout(Math.random);
+    saveManager.update((s) => {
+      s.resources.pokeBalls += payout.gain;
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+    return payout;
+  }
+
+  buyBall(): boolean {
+    const save = saveManager.current;
+    if (!save || !canBuyBall(save.resources.pokeDollars)) return false;
+    saveManager.update((s) => {
+      s.resources.pokeDollars -= BALL_PILE_COST;
+      s.resources.pokeBalls += 1;
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+    return true;
   }
 
   exportSave(): string {

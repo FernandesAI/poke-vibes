@@ -1,7 +1,9 @@
 import { BERRIES, berryById } from '../data/berries';
 import type { SaveData } from '../save/save';
 import { expForNextLevel, expIntoLevel } from '../systems/exp';
+import { canBuyBall, BALL_PILE_COST } from '../systems/balls';
 import { SPECIES_SEED } from '../data/pokedex';
+import { game } from '../game';
 
 export function Hud({ save }: { save: SaveData }) {
   const berryLines = BERRIES.filter((b) => (save.resources.berries[b.id] ?? 0) > 0);
@@ -83,7 +85,16 @@ export function Hud({ save }: { save: SaveData }) {
         </div>
         <div class="stat">
           <dt>Poké Balls</dt>
-          <dd>{save.resources.pokeBalls}</dd>
+          <dd>
+            {save.resources.pokeBalls}
+            <button
+              class="buy-ball"
+              disabled={!canBuyBall(save.resources.pokeDollars)}
+              onClick={() => game.buyBall()}
+            >
+              Buy · ₽{BALL_PILE_COST}
+            </button>
+          </dd>
         </div>
       </div>
     </div>
