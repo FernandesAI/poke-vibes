@@ -206,7 +206,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
 
         <div
           ref={stageRef}
-          class={`battle-stage ${intro ? 'stage-intro' : ''} ${shake ?? ''} ${cinematic ? 'stage-cinematic' : ''}`}
+          class={`battle-stage ${intro ? 'stage-intro' : ''} ${shake ?? ''} ${cinematic ? 'stage-cinematic' : ''} ${battle.over && outcome === 'caught' ? 'stage-caught' : ''}`}
           style={stageStyle}
           onClick={() => intro && setIntro(false)}
         >
@@ -220,6 +220,18 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />
           <span class="ball-arc" aria-hidden="true" />
           <span class="flash-burst" aria-hidden="true" />
+          {battle.over && outcome === 'caught' && (
+            <div class="capture-ceremony" aria-hidden="true">
+              <span class="ceremony-ball" />
+              <span class="ceremony-stars">
+                <i />
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+            </div>
+          )}
           {foeImpact && fxProjectile && (
             <span
               key={`proj-${foeImpact.id}`}
