@@ -68,6 +68,13 @@ export const TYPE_COLORS: Record<string, string> = {
   flying: '#9fb8f0',
   fighting: '#e05a4e',
   ground: '#d8b06a',
+  ice: '#9adfe8',
+  psychic: '#f97fb0',
+  bug: '#a8c83c',
+  rock: '#c0a868',
+  ghost: '#9070c8',
+  dragon: '#7a5ff0',
+  dark: '#6b5b78',
 };
 
 export function typeColor(type: string): string {
@@ -104,6 +111,7 @@ const PROJECTILE_SHAPES: Record<string, ProjectileShape> = {
   ghost: 'wisp',
   dragon: 'blob',
   ground: 'shard',
+  dark: 'wisp',
   normal: 'flash',
   fighting: 'flash',
 };

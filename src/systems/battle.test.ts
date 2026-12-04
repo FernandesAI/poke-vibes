@@ -66,6 +66,16 @@ describe('moveEffectiveness', () => {
     expect(moveEffectiveness('electric', ['water', 'flying'])).toBe(4);
     expect(moveEffectiveness('electric', ['ground'])).toBe(0);
   });
+
+  it('resolves dark-type matchups from gen 2 onward', () => {
+    expect(moveEffectiveness('dark', ['psychic'])).toBe(2);
+    expect(moveEffectiveness('dark', ['ghost'])).toBe(2);
+    expect(moveEffectiveness('fighting', ['dark'])).toBe(2);
+    expect(moveEffectiveness('bug', ['dark'])).toBe(2);
+    expect(moveEffectiveness('psychic', ['dark'])).toBe(0.5);
+    expect(moveEffectiveness('ghost', ['dark'])).toBe(0.5);
+    expect(moveEffectiveness('dark', ['dark'])).toBe(0.5);
+  });
 });
 
 describe('playerTurn', () => {
