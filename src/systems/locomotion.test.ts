@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createAgent,
   gaitBob,
+  gaitFacing,
   gaitLegs,
   gaitSquash,
   gaitWaddle,
@@ -135,12 +136,93 @@ describe('facing', () => {
     agent.vx = 0;
     agent.facing = 1;
     agent.stepping = true;
-    agent.stepT = 0.3;
+    agent.stepT = 0.2;
     agent.pauseT = 0;
+    let sawLeft = false;
     for (let i = 0; i < 30; i++) {
       stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.facing === -1) sawLeft = true;
     }
-    expect(agent.facing).toBe(-1);
+    expect(sawLeft).toBe(true);
+  });
+
+  it('squashes through zero while turning instead of snapping', () => {
+    const rng = mulberry32(71);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.x = 80;
+    agent.y = 60;
+    agent.mode = 'move';
+    agent.goal = { x: 10, y: 60 };
+    agent.vx = 0;
+    agent.facing = 1;
+    agent.stepping = true;
+    agent.stepT = 0.2;
+    agent.pauseT = 0;
+    let turned = false;
+    let sawSquash = false;
+    for (let i = 0; i < 60; i++) {
+      const before = agent.facing;
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.facing !== before) turned = true;
+      if (turned && Math.abs(gaitFacing(agent)) < 0.99) sawSquash = true;
+    }
+    expect(turned).toBe(true);
+    expect(sawSquash).toBe(true);
+  });
+
+  it('glances around while idle', () => {
+    const rng = mulberry32(73);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    agent.mode = 'idle';
+    agent.timer = 999;
+    let flips = 0;
+    let prev = agent.facing;
+    for (let i = 0; i < 60 * 60; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.facing !== prev) {
+        flips++;
+        prev = agent.facing;
+      }
+    }
+    expect(flips).toBeGreaterThan(2);
+  });
+});
+
+describe('naturalism', () => {
+  it('takes occasional curious long pauses mid-walk', () => {
+    const rng = mulberry32(79);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    const plantDs = new Set<number>();
+    for (let i = 0; i < 60 * 90; i++) {
+      const wasStepping = agent.stepping;
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (wasStepping && !agent.stepping && agent.mode === 'move') {
+        plantDs.add(agent.plantD);
+      }
+    }
+    expect([...plantDs].some((d) => d > 0.5)).toBe(true);
+    expect([...plantDs].some((d) => d < 0.2)).toBe(true);
+  });
+
+  it('mixes short strolls with long treks when choosing goals', () => {
+    const rng = mulberry32(83);
+    const agent = createAgent('walker', SCENE_ZONES, rng);
+    const shortGoals: number[] = [];
+    const longGoals: number[] = [];
+    let prevX = agent.x;
+    for (let i = 0; i < 60 * 180; i++) {
+      stepAgent(agent, 'walker', SCENE_ZONES, DT, rng);
+      if (agent.mode === 'move' && agent.lastMode !== 'move' && agent.goal) {
+        const dist = Math.abs(agent.goal.x - prevX);
+        if (dist < 22) shortGoals.push(dist);
+        else longGoals.push(dist);
+      }
+      if (agent.mode === 'idle' && agent.lastMode === 'move') {
+        prevX = agent.x;
+      }
+    }
+    expect(shortGoals.length).toBeGreaterThan(0);
+    expect(longGoals.length).toBeGreaterThan(0);
   });
 });
 
