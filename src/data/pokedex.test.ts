@@ -222,7 +222,7 @@ describe('unova dex completion', () => {
     expect(SPECIES_SEED[635]?.types).toEqual(['dark', 'dragon']);
     expect(SPECIES_SEED[589]?.types).toEqual(['bug', 'steel']);
     expect(SPECIES_SEED[592]?.types).toEqual(['water', 'ghost']);
-    expect(SPECIES_SEED[722]).toBeUndefined();
+    expect(SPECIES_SEED[810]).toBeUndefined();
   });
 
   it('gives unova evolutions level gates and locomotion', () => {
@@ -243,7 +243,7 @@ describe('kalos dex completion', () => {
       if (SPECIES_SEED[id]) count += 1;
     }
     expect(count).toBe(72);
-    expect(SPECIES_SEED[722]).toBeUndefined();
+    expect(SPECIES_SEED[810]).toBeUndefined();
   });
 
   it('maps canonical kalos names', () => {
@@ -272,5 +272,42 @@ describe('kalos dex completion', () => {
     expect(locomotionOf(710)).toBe('floater');
     expect(locomotionOf(715)).toBe('flyer');
     expect(locomotionOf(692)).toBe('swimmer');
+  });
+});
+
+describe('alola dex completion', () => {
+  it('covers all 88 alola species', () => {
+    let count = 0;
+    for (let id = 722; id <= 809; id += 1) {
+      if (SPECIES_SEED[id]) count += 1;
+    }
+    expect(count).toBe(88);
+    expect(SPECIES_SEED[810]).toBeUndefined();
+  });
+
+  it('maps canonical alola names', () => {
+    expect(speciesName(724)).toBe('Decidueye');
+    expect(speciesName(778)).toBe('Mimikyu');
+    expect(speciesName(784)).toBe('Kommo-o');
+    expect(speciesName(801)).toBe('Magearna');
+    expect(speciesName(809)).toBe('Melmetal');
+  });
+
+  it('keeps canonical typing for alola', () => {
+    expect(SPECIES_SEED[727]?.types).toEqual(['fire', 'dark']);
+    expect(SPECIES_SEED[778]?.types).toEqual(['ghost', 'fairy']);
+    expect(SPECIES_SEED[801]?.types).toEqual(['steel', 'fairy']);
+    expect(SPECIES_SEED[809]?.types).toEqual(['steel']);
+  });
+
+  it('gives alola evolutions level gates and locomotion', () => {
+    expect(SPECIES_SEED[722]?.evolvesTo).toEqual({ speciesId: 723, level: 17 });
+    expect(SPECIES_SEED[723]?.evolvesTo).toEqual({ speciesId: 724, level: 36 });
+    expect(SPECIES_SEED[725]?.evolvesTo).toEqual({ speciesId: 726, level: 17 });
+    expect(SPECIES_SEED[790]?.evolvesTo).toEqual({ speciesId: 792, level: 53 });
+    expect(locomotionOf(722)).toBe('flyer');
+    expect(locomotionOf(778)).toBe('floater');
+    expect(locomotionOf(746)).toBe('swimmer');
+    expect(locomotionOf(734)).toBe('walker');
   });
 });
