@@ -23,6 +23,7 @@ import {
   type LocomotionProfile,
 } from '../systems/locomotion';
 import { updateSpriteView, type SpriteView } from '../systems/facing';
+import { MOOD_ICON, moodOf } from '../systems/mood';
 import { stepZoom, zoomLabel } from '../systems/zoom';
 import {
   lingerDuration,
@@ -37,6 +38,8 @@ interface ResidentView {
   level: number;
   shiny: boolean;
   profile: LocomotionProfile;
+  hunger: number;
+  happiness: number;
 }
 
 interface VisitorView extends ResidentView {
@@ -67,6 +70,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const spritesRef = useRef<(HTMLImageElement | null)[]>([]);
   const legsRef = useRef<(HTMLImageElement | null)[]>([]);
   const shadowsRef = useRef<(HTMLSpanElement | null)[]>([]);
+  const moodsRef = useRef<(HTMLSpanElement | null)[]>([]);
   const agentsRef = useRef<Agent[]>([]);
   const contentRef = useRef<HTMLDivElement>(null);
   const zoomBadgeRef = useRef<HTMLSpanElement>(null);
@@ -89,7 +93,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     level: r.level,
     shiny: r.shiny,
     profile: locomotionOf(r.speciesId),
+    hunger: r.hunger,
+    happiness: r.happiness,
   }));
+  const residentStatsRef = useRef<{ hunger: number; happiness: number }[]>([]);
+  residentStatsRef.current = residents.map((r) => ({ hunger: r.hunger, happiness: r.happiness }));
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
 
   const encounterVisitor = (visitor: VisitorView) => {
@@ -191,6 +199,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           level: visitorLevel(rng),
           shiny: pick.shiny,
           profile,
+          hunger: 100,
+          happiness: 70,
         },
       ];
       setVisitors(visitorsRef.current);
@@ -335,6 +345,15 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           width,
           height,
         );
+        const moodEl = moodsRef.current[i];
+        if (moodEl) {
+          const stats = residentStatsRef.current[i];
+          if (stats) {
+            const icon = MOOD_ICON[moodOf(stats.hunger, stats.happiness, rt.agent.mode === 'nap')];
+            moodEl.textContent = icon;
+            moodEl.classList.toggle('visible', icon !== '');
+          }
+        }
       });
 
       if (
@@ -443,6 +462,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               wrappersRef.current[i] = el;
             }}
           >
+            <span
+              class="mood-bubble"
+              aria-hidden="true"
+              ref={(el) => {
+                moodsRef.current[i] = el;
+              }}
+            />
             <img
               ref={(el) => {
                 spritesRef.current[i] = el;
