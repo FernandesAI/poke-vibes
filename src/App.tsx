@@ -7,6 +7,7 @@ import { Hud } from './ui/Hud';
 import { DexPanel } from './ui/DexPanel';
 import { PartyPanel } from './ui/PartyPanel';
 import { PatrolPanel } from './ui/PatrolPanel';
+import { PatrolTheater } from './ui/PatrolTheater';
 import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
 import { BattleModal } from './ui/BattleModal';
@@ -98,6 +99,7 @@ export function App() {
       )}
 
       <SanctuaryScene save={save} />
+      <PatrolTheater save={save} events={snapshot.events} />
       <Toasts events={snapshot.events} />
       <Hud save={save} />
       <DevPanel save={save} />
