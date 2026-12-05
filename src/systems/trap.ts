@@ -5,6 +5,12 @@ export const TRAP_FIRST_DELAY_MAX = 40;
 export const TRAP_DELAY_MIN = 45;
 export const TRAP_DELAY_MAX = 100;
 export const TRAP_STAY_MS = 75_000;
+export const TRAP_PRESSURE_SHRINK = 0.45;
+export const TRAP_PRESSURE_FULL_CAUGHT = 300;
+
+export function trapPressure(caughtCount: number): number {
+  return Math.min(1, caughtCount / TRAP_PRESSURE_FULL_CAUGHT);
+}
 
 export interface TrapSpeciesEntry {
   speciesId: number;
@@ -18,10 +24,11 @@ export const TRAP_SPECIES: TrapSpeciesEntry[] = [
   { speciesId: 591, weight: 0.1 },
 ];
 
-export function trapDelay(rng: Rng, first = false): number {
+export function trapDelay(rng: Rng, first = false, pressure = 0): number {
   const min = first ? TRAP_FIRST_DELAY_MIN : TRAP_DELAY_MIN;
   const max = first ? TRAP_FIRST_DELAY_MAX : TRAP_DELAY_MAX;
-  return min + rng() * (max - min);
+  const scale = 1 - TRAP_PRESSURE_SHRINK * Math.min(1, Math.max(0, pressure));
+  return (min + rng() * (max - min)) * scale;
 }
 
 export function pickTrapSpecies(rng: Rng): number {

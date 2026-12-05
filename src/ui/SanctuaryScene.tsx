@@ -36,7 +36,7 @@ import {
   visitorLevel,
   VISITOR_MAX,
 } from '../systems/visitors';
-import { pickTrapSpecies, trapDelay, trapSpot, TRAP_STAY_MS } from '../systems/trap';
+import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
 
 interface ResidentView {
   speciesId: number;
@@ -103,6 +103,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const nextTrapAtRef = useRef(0);
   const trapRef = useRef<TrapView | null>(null);
   const [trap, setTrap] = useState<TrapView | null>(null);
+  const trapPressureRef = useRef(0);
+  useEffect(() => {
+    trapPressureRef.current = trapPressure(save.dex.caught.length);
+  }, [save.dex.caught.length]);
 
   const residents: ResidentView[] = save.residents.map((r) => ({
     speciesId: r.speciesId,
@@ -170,7 +174,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     }
 
     nextSpawnAtRef.current = performance.now() + nextVisitorDelay(rng, true) * 1000;
-    nextTrapAtRef.current = performance.now() + trapDelay(rng, true) * 1000;
+    nextTrapAtRef.current = performance.now() + trapDelay(rng, true, trapPressureRef.current) * 1000;
 
     const despawn = (id: number) => {
       visitorsRef.current = visitorsRef.current.filter((v) => v.id !== id);
@@ -409,7 +413,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       } else if (activeTrap && now - activeTrap.spawnAt > TRAP_STAY_MS) {
         trapRef.current = null;
         setTrap(null);
-        nextTrapAtRef.current = now + trapDelay(rng) * 1000;
+        nextTrapAtRef.current = now + trapDelay(rng, false, trapPressureRef.current) * 1000;
       }
 
       for (const visitor of [...visitorsRef.current]) {
@@ -500,7 +504,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     if (game.startWildEncounter(current.speciesId, current.level, false)) {
       trapRef.current = null;
       setTrap(null);
-      nextTrapAtRef.current = performance.now() + trapDelay(Math.random) * 1000;
+      nextTrapAtRef.current = performance.now() + trapDelay(Math.random, false, trapPressureRef.current) * 1000;
     }
   };
 
