@@ -17,19 +17,30 @@ const TAB_LABELS: Record<HudTab, string> = {
 
 export function Hud({ save }: { save: SaveData }) {
   const [tab, setTab] = useState<HudTab>('residents');
+  const [collapsed, setCollapsed] = useState(false);
   const berryLines = BERRIES.filter((b) => (save.resources.berries[b.id] ?? 0) > 0);
   const readyCount = save.foragePlots.filter((p) => !p.berry).length;
 
+  const pickTab = (key: HudTab) => {
+    if (key === tab && !collapsed) {
+      setCollapsed(true);
+      return;
+    }
+    setTab(key);
+    setCollapsed(false);
+  };
+
   return (
-    <div class="hud">
+    <div class={`hud${collapsed ? ' collapsed' : ''}`}>
       <div class="hud-tabs">
         {(Object.keys(TAB_LABELS) as HudTab[]).map((key) => (
           <button
             key={key}
             class={`hud-tab${tab === key ? ' active' : ''}`}
-            onClick={() => setTab(key)}
+            onClick={() => pickTab(key)}
           >
             {TAB_LABELS[key]}
+            {tab === key && <span class="hud-caret">{collapsed ? '\u25b8' : '\u25be'}</span>}
           </button>
         ))}
       </div>
