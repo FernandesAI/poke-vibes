@@ -73,35 +73,42 @@ export function App() {
       </header>
 
       {summary && summary.awayMinutes >= 1 && (
-        <div class="card away-card">
-          <h2>While you were away</h2>
-          <dl>
-            <div class="stat">
-              <dt>Away</dt>
-              <dd>{formatDuration(summary.awayMinutes)}</dd>
-            </div>
-            <div class="stat">
-              <dt>Progress credited</dt>
-              <dd>{formatDuration(summary.creditedMinutes)}</dd>
-            </div>
-            <div class="stat">
-              <dt>Berries harvested</dt>
-              <dd>+{summary.berriesHarvested}</dd>
-            </div>
-            <div class="stat">
-              <dt>Levels gained</dt>
-              <dd>+{summary.levelsGained}</dd>
-            </div>
-            <div class="stat">
-              <dt>Evolution friends</dt>
-              <dd>{summary.evolutions.length}</dd>
-            </div>
-            <div class="stat">
-              <dt>PokéDollars found</dt>
-              <dd>+{summary.pokeDollarsGained}</dd>
-            </div>
-          </dl>
-          <button onClick={() => game.dismissOfflineSummary()}>Nice!</button>
+        <div class="away-overlay" onClick={() => game.dismissOfflineSummary()}>
+          <div
+            class="card away-card"
+            onClick={(e) => {
+              e.stopPropagation();
+            }}
+          >
+            <h2>While you were away</h2>
+            <dl>
+              <div class="stat">
+                <dt>Away</dt>
+                <dd>{formatDuration(summary.awayMinutes)}</dd>
+              </div>
+              <div class="stat">
+                <dt>Progress credited</dt>
+                <dd>{formatDuration(summary.creditedMinutes)}</dd>
+              </div>
+              <div class="stat">
+                <dt>Berries harvested</dt>
+                <dd>+{summary.berriesHarvested}</dd>
+              </div>
+              <div class="stat">
+                <dt>Levels gained</dt>
+                <dd>+{summary.levelsGained}</dd>
+              </div>
+              <div class="stat">
+                <dt>Evolution friends</dt>
+                <dd>{summary.evolutions.length}</dd>
+              </div>
+              <div class="stat">
+                <dt>PokéDollars found</dt>
+                <dd>+{summary.pokeDollarsGained}</dd>
+              </div>
+            </dl>
+            <button onClick={() => game.dismissOfflineSummary()}>Nice!</button>
+          </div>
         </div>
       )}
 
