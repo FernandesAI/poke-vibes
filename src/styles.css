@@ -11,11 +11,13 @@ body {
 #app {
   display: flex;
   flex-direction: column;
+  height: 100vh;
   height: 100dvh;
   max-width: none;
   margin: 0;
   padding: 10px 12px 0;
   gap: 8px;
+  overflow: hidden;
 }
 
 header {
@@ -65,7 +67,7 @@ header p {
 .stage {
   position: relative;
   flex: 1;
-  min-height: 0;
+  min-height: 240px;
 }
 
 .card {
@@ -389,36 +391,74 @@ button:hover {
   z-index: 40;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 0;
   width: min(320px, 44vw);
   max-height: calc(100% - 20px);
-  overflow-y: auto;
-  padding-right: 2px;
-}
-
-.hud .card {
-  margin: 0;
-  padding: 8px 10px;
+  overflow: hidden;
+  border-radius: 12px;
   background: rgba(20, 26, 40, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
-  border-color: rgba(255, 255, 255, 0.14);
 }
 
-.hud .card h2 {
+.hud-tabs {
+  display: flex;
+  flex: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hud-tab {
+  flex: 1;
+  padding: 7px 4px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+
+.hud-tab.active {
+  color: #c9f2d9;
+  border-bottom-color: #8fd3a8;
+  background: rgba(143, 211, 168, 0.08);
+}
+
+.hud-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px;
+}
+
+.hud-body .card {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.hud-body .card h2 {
   font-size: 0.72rem;
   margin-bottom: 4px;
 }
 
-.hud .resident-row {
+.hud-body .resident-row {
   padding: 2px 0;
 }
 
-.hud .resident-row .bars {
+.hud-body .resident-row .bars {
   width: 64px;
 }
 
-.hud .plot {
+.hud-body .plot {
   padding: 2px 0;
+}
+
+.hud-body .card p {
+  margin: 0 0 6px;
 }
 
 .resident-row {
