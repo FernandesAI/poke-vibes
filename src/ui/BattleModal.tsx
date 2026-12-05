@@ -15,7 +15,7 @@ import {
   type ImpactEffect,
 } from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
-import { goTypeIconUrl } from '../sprites/go';
+import { goItemUrl, goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
 
@@ -352,6 +352,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
                 disabled={auto || intro || balls <= 0}
                 onClick={() => game.battleAction({ kind: 'ball' })}
               >
+                <img class="ball-btn-icon" src={goItemUrl('pokeball_sprite')} alt="" aria-hidden="true" loading="lazy" />
                 Throw Ball <span class="move-power">×{balls} · ≈{Math.round(catchChance(battle.wild) * 100)}%</span>
               </button>
               <button class="utility-btn" disabled={auto || intro} onClick={() => game.battleAction({ kind: 'run' })}>

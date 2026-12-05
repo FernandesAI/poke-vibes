@@ -24,6 +24,7 @@ import {
 } from '../systems/locomotion';
 import { updateSpriteView, type SpriteView } from '../systems/facing';
 import { MOOD_ICON, moodOf } from '../systems/mood';
+import { goItemUrl } from '../sprites/go';
 import { stepZoom, zoomLabel } from '../systems/zoom';
 import {
   lingerDuration,
@@ -461,7 +462,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         <Pond />
         <button class="ball-pile" aria-label="Gather Poké Balls" onClick={gatherBalls}>
           {Array.from({ length: ballCount }, (_, i) => (
-            <span class="ball" key={i} aria-hidden="true" />
+            <img class="ball" src={goItemUrl('pokeball_sprite')} alt="" key={i} aria-hidden="true" loading="lazy" />
           ))}
         </button>
         {residents.map((resident, i) => (
