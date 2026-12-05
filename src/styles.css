@@ -1359,6 +1359,9 @@ button:hover {
 }
 
 .type-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 0.52rem;
   font-weight: 700;
   letter-spacing: 0.03em;
@@ -1367,6 +1370,13 @@ button:hover {
   padding: 1px 5px;
   border-radius: 999px;
   border: 1px solid rgba(43, 45, 66, 0.35);
+}
+
+.type-chip-icon {
+  width: 11px;
+  height: 11px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 1px rgba(10, 14, 24, 0.5));
 }
 
 .battle-hp {
