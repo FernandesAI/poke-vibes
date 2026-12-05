@@ -960,6 +960,16 @@ button:hover {
 .ceremony-stars i:nth-child(4) { --star-x: 48px; --star-y: 30px; }
 .ceremony-stars i:nth-child(5) { --star-x: 0px; --star-y: -54px; animation-delay: 2.82s; }
 
+.ceremony-stars.gold i {
+  background: radial-gradient(circle, #fff 0 30%, #ffd54a 30% 62%, #f0a020 62% 78%, transparent 78%);
+  box-shadow: 0 0 10px 3px rgba(255, 213, 74, 0.75);
+  animation-duration: 0.85s;
+}
+
+.ceremony-stars.gold i:nth-child(odd) {
+  animation-duration: 0.95s;
+}
+
 @keyframes star-pop {
   0% {
     opacity: 0;
