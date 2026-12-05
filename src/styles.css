@@ -619,6 +619,28 @@ button:hover {
   cursor: pointer;
 }
 
+.mood-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px) scale(0.6);
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(244, 246, 251, 0.95);
+  border: 1px solid #323c57;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  z-index: 7;
+}
+
+.mood-bubble.visible {
+  opacity: 1;
+  transform: translate(-50%, -4px) scale(1);
+}
+
 .heart-float {
   position: absolute;
   z-index: 6;
