@@ -3103,3 +3103,15 @@ img.wobbling {
   margin-top: 0.75rem;
   width: 100%;
 }
+
+.hud.collapsed .hud-body {
+  display: none;
+}
+.hud.collapsed {
+  width: auto;
+}
+.hud-caret {
+  margin-left: 4px;
+  font-size: 0.6rem;
+  opacity: 0.8;
+}
