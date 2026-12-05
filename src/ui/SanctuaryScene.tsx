@@ -349,9 +349,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         if (moodEl) {
           const stats = residentStatsRef.current[i];
           if (stats) {
-            const icon = MOOD_ICON[moodOf(stats.hunger, stats.happiness, rt.agent.mode === 'nap')];
+            const mood = moodOf(stats.hunger, stats.happiness, rt.agent.mode === 'nap');
+            const icon = MOOD_ICON[mood];
             moodEl.textContent = icon;
             moodEl.classList.toggle('visible', icon !== '');
+            moodEl.classList.toggle('feedable', mood === 'hungry');
           }
         }
       });
@@ -438,6 +440,16 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
   };
 
+  const feedResident = (i: number) => {
+    if (!game.feedResident(i)) return;
+    const content = contentRef.current;
+    const agent = agentsRef.current[i];
+    if (!content || !agent) return;
+    const { width, height } = sizeRef.current;
+    spawnFloater(content, 'Yum!', false);
+    spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
+  };
+
   return (
     <div
       class={`scene ${isNight ? 'night' : 'day'}`}
@@ -465,6 +477,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             <span
               class="mood-bubble"
               aria-hidden="true"
+              title="Feed a berry"
+              onClick={(e) => {
+                e.stopPropagation();
+                feedResident(i);
+              }}
               ref={(el) => {
                 moodsRef.current[i] = el;
               }}

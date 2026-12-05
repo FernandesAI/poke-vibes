@@ -31,7 +31,7 @@ export function createForagePlots(): ForagePlot[] {
   }));
 }
 
-function residentEats(save: SaveData, resident: SaveResident, index: number, events: SimEvent[]): void {
+export function residentEats(save: SaveData, resident: SaveResident, index: number, events: SimEvent[]): void {
   const inventory = save.resources.berries;
   let best: { id: string; restore: number } | null = null;
   for (const [id, count] of Object.entries(inventory)) {

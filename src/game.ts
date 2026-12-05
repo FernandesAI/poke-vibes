@@ -7,6 +7,7 @@ import { IdbPokeApiCache } from './api/idbCache';
 import {
   simulateMinutes,
   levelUpAndEvolve,
+  residentEats,
   type SimEvent,
 } from './systems/simulation';
 import { ballClickPayout, canBuyBall, BALL_PILE_COST, type BallPayout } from './systems/balls';
@@ -204,6 +205,24 @@ class GameController {
     this.emit();
     void saveManager.persist();
     return 'petted';
+  }
+
+  feedResident(index: number): boolean {
+    const save = saveManager.current;
+    if (!save || !save.residents[index]) return false;
+    let fed = false;
+    saveManager.update((s) => {
+      const resident = s.residents[index];
+      if (!resident) return;
+      const events: SimEvent[] = [];
+      residentEats(s, resident, index, events);
+      fed = events.length > 0;
+    });
+    if (!fed) return false;
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+    return true;
   }
 
   private leadResidentIndex(): number {
