@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEX_PAGE_SIZE, dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, GEN_RANGES, inGenRange } from './dexFilters';
+import { DEX_PAGE_SIZE, dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, dexTotalSpecies, GEN_RANGES, genProgress, inGenRange } from './dexFilters';
 
 describe('dex gen ranges', () => {
   it('covers all nine generations contiguously', () => {
@@ -83,5 +83,26 @@ describe('dex search', () => {
     expect(dexSearchMatches('Pikachu', 25, '   ')).toBe(true);
     expect(dexSearchMatches('Pikachu', 25, 'zz')).toBe(false);
     expect(dexSearchMatches('Mr. Mime', 122, 'mr. m')).toBe(true);
+  });
+});
+
+describe('dex gen progress', () => {
+  it('totals 1025 across all generations', () => {
+    expect(dexTotalSpecies()).toBe(1025);
+    const perGen = GEN_RANGES.map((_, i) => genProgress([], i).total);
+    expect(perGen).toEqual([151, 100, 135, 107, 156, 72, 88, 96, 120]);
+  });
+
+  it('counts caught ids inside each range', () => {
+    const caught = [1, 6, 25, 151, 152, 906, 1025];
+    expect(genProgress(caught, 0)).toEqual({ caught: 4, total: 151 });
+    expect(genProgress(caught, 1)).toEqual({ caught: 1, total: 100 });
+    expect(genProgress(caught, 8)).toEqual({ caught: 2, total: 120 });
+    expect(genProgress(caught, 4)).toEqual({ caught: 0, total: 156 });
+  });
+
+  it('returns zeros for unknown indexes', () => {
+    expect(genProgress([1], -1)).toEqual({ caught: 0, total: 0 });
+    expect(genProgress([1], 9)).toEqual({ caught: 0, total: 0 });
   });
 });
