@@ -12,6 +12,24 @@ export function getShinyRate(): number {
   return shinyRate;
 }
 
+let shinyQueued = false;
+
+export function queueShinyOnce(): void {
+  shinyQueued = true;
+}
+
+export function isShinyQueued(): boolean {
+  return shinyQueued;
+}
+
+export function clearQueuedShiny(): void {
+  shinyQueued = false;
+}
+
 export function rollShiny(rng: Rng): boolean {
+  if (shinyQueued) {
+    shinyQueued = false;
+    return true;
+  }
   return rng() < shinyRate;
 }
