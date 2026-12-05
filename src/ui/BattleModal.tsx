@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
-import { expReward, hpStage, STATUS_CHIP } from '../systems/battle';
+import { catchChance, expReward, hpStage, STATUS_CHIP } from '../systems/battle';
 import {
   IMPACT_LIFETIME_MS as FX_LIFE,
   impactEffect,
@@ -349,7 +349,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
                 disabled={auto || intro || balls <= 0}
                 onClick={() => game.battleAction({ kind: 'ball' })}
               >
-                Throw Ball <span class="move-power">×{balls}</span>
+                Throw Ball <span class="move-power">×{balls} · ≈{Math.round(catchChance(battle.wild) * 100)}%</span>
               </button>
               <button class="utility-btn" disabled={auto || intro} onClick={() => game.battleAction({ kind: 'run' })}>
                 {resting ? 'Let it rest' : 'Run'}
