@@ -21,8 +21,11 @@ import {
   hopperStretch,
   mulberry32,
   gaitMicro,
+  gaitMicroPose,
   MICRO_DURATION_MAX,
   MICRO_DURATION_MIN,
+  MICRO_GRAZE_MAX,
+  MICRO_GRAZE_MIN,
   SCENE_ZONES,
   SPEED_JITTER_MAX,
   SPEED_JITTER_MIN,
@@ -735,5 +738,67 @@ describe('idle micro-behaviors', () => {
     expect(gaitMicro(agent)).toBeCloseTo(Math.sin(Math.PI * 0.75), 5);
     agent.microT = 0;
     expect(gaitMicro(agent)).toBe(0);
+  });
+});
+
+describe('micro variants: graze and look', () => {
+  const DT = 1 / 60;
+
+  function queueRng(values: number[]): () => number {
+    let i = 0;
+    return () => {
+      const v = values[Math.min(i, values.length - 1)];
+      i += 1;
+      return v ?? 0.99;
+    };
+  }
+
+  it('starts a graze with the longer duration', () => {
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(21));
+    agent.mode = 'idle';
+    agent.timer = 999;
+    agent.facing = 1;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.6, 0.5]));
+    expect(agent.micro).toBe('graze');
+    expect(agent.microDur).toBeGreaterThanOrEqual(MICRO_GRAZE_MIN - 0.001);
+    expect(agent.microDur).toBeLessThanOrEqual(MICRO_GRAZE_MAX + 0.001);
+  });
+
+  it('starts a look-around and flips facing immediately', () => {
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(22));
+    agent.mode = 'idle';
+    agent.timer = 999;
+    agent.facing = 1;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.9, 0.5]));
+    expect(agent.micro).toBe('look');
+    expect(agent.facing).toBe(-1);
+    expect(gaitMicroPose(agent)).toEqual({ rot: 0, dip: 0 });
+  });
+
+  it('flips back at the midpoint of a look', () => {
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(23));
+    agent.mode = 'idle';
+    agent.timer = 999;
+    agent.facing = 1;
+    stepAgent(agent, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.9, 0.5]));
+    expect(agent.facing).toBe(-1);
+    const half = agent.microDur / 2 + DT / 2;
+    stepAgent(agent, 'walker', SCENE_ZONES, half, () => 0.99);
+    expect(agent.micro).toBe('look');
+    expect(agent.facing).toBe(1);
+  });
+
+  it('graze poses dip deeper than pecks', () => {
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(24));
+    agent.mode = 'idle';
+    agent.micro = 'peck';
+    agent.microDur = 0.6;
+    agent.microT = 0.3;
+    const peck = gaitMicroPose(agent);
+    agent.micro = 'graze';
+    agent.microT = 0.3;
+    const graze = gaitMicroPose(agent);
+    expect(Math.abs(graze.rot)).toBeGreaterThan(Math.abs(peck.rot));
+    expect(graze.dip).toBeGreaterThan(peck.dip);
   });
 });

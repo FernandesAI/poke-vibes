@@ -13,10 +13,8 @@ import {
   gaitLegs,
   gaitSquash,
   mulberry32,
-  gaitMicro,
+  gaitMicroPose,
   hopperStretch,
-  MICRO_PECK_DIP,
-  MICRO_PECK_ROT,
   PROFILE_SPECS,
   SCENE_ZONES,
   stepAgent,
@@ -263,8 +261,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const scale = spriteScale(speciesId);
       wrapper.style.transform = `translate(${px}px, ${py}px) scale(${scale.toFixed(3)})`;
       const breathe = rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
-      const microAmp = gaitMicro(rt.agent);
-      const microTf = microAmp > 0 ? ` rotate(${(rt.agent.facing * microAmp * MICRO_PECK_ROT).toFixed(2)}deg) translate(0, ${(microAmp * MICRO_PECK_DIP).toFixed(2)}px)` : '';
+      const microPose = gaitMicroPose(rt.agent);
+      const microTf = microPose.rot !== 0 || microPose.dip !== 0 ? ` rotate(${microPose.rot.toFixed(2)}deg) translate(0, ${microPose.dip.toFixed(2)}px)` : '';
       const content = contentRef.current;
       if (walker) {
         const facing = gaitFacing(rt.agent);
