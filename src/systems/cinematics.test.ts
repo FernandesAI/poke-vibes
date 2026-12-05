@@ -4,6 +4,8 @@ import {
   impactEffect,
   INTRO_DURATION_MS,
   introTimeline,
+  LUNGE_DURATION_MS,
+  lungeClass,
   PROJECTILE_DURATION_MS,
   projectileFx,
   shakeClass,
@@ -90,6 +92,17 @@ describe('shakeClass', () => {
   it('shakes softly on medium hits and not at all on grazes', () => {
     expect(shakeClass(0.3, false)).toBe('shake-soft');
     expect(shakeClass(0.1, false)).toBeNull();
+  });
+});
+
+describe('lungeClass', () => {
+  it('lunges the attacker toward its target', () => {
+    expect(lungeClass('player')).toBe('lunge-ally');
+    expect(lungeClass('wild')).toBe('lunge-foe');
+  });
+
+  it('resolves before the projectile lands', () => {
+    expect(LUNGE_DURATION_MS).toBeLessThan(PROJECTILE_DURATION_MS);
   });
 });
 
