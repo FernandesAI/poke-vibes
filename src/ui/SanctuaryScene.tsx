@@ -759,7 +759,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
                 if (el.src !== fallbackSrc) el.src = fallbackSrc;
               }}
               alt={speciesName(member.speciesId)}
-              class={`${member.profile === 'walker' ? 'body-layer ' : ''}${member.shiny ? 'shiny' : ''}`}
+              class={`${locomotionOf(member.speciesId) === 'walker' ? 'body-layer ' : ''}${member.shiny ? 'shiny' : ''}`}
             />
           </div>
         ))}
