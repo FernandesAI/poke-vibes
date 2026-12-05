@@ -641,6 +641,11 @@ button:hover {
   transform: translate(-50%, -4px) scale(1);
 }
 
+.mood-bubble.feedable {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 .heart-float {
   position: absolute;
   z-index: 6;
