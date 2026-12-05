@@ -1122,6 +1122,27 @@ button:hover {
   backface-visibility: hidden;
 }
 
+.ground-layer {
+  display: block;
+  animation: ground-shift 3.4s ease-in-out infinite;
+  transform-origin: 50% 85%;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+@keyframes ground-shift {
+  0%,
+  100% {
+    transform: translateY(0) scaleX(1);
+  }
+  35% {
+    transform: translateY(-1.5px) scaleX(1.006);
+  }
+  60% {
+    transform: translateY(0.5px) scaleX(0.995);
+  }
+}
+
 @keyframes swim-sway {
   0%,
   100% {
