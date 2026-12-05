@@ -1833,6 +1833,25 @@ button:hover {
   background: rgba(138, 109, 31, 0.9);
 }
 
+.type-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin-top: -4px;
+  border-radius: 50%;
+  border: 1px solid rgba(20, 26, 40, 0.55);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.type-badge img {
+  width: 13px;
+  height: 13px;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.7));
+}
+
 .visitor-tag {
   position: absolute;
   top: -10px;

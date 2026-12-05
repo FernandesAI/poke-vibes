@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { SaveData } from '../save/save';
 import { spriteUrls } from '../sprites/registry';
-import { locomotionOf, speciesName, spriteScale } from '../data/pokedex';
+import { locomotionOf, speciesName, SPECIES_SEED, spriteScale } from '../data/pokedex';
 import { game } from '../game';
 import {
   bobOffset,
@@ -26,7 +26,8 @@ import {
 import { updateSpriteView, type SpriteView } from '../systems/facing';
 import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { MOOD_ICON, moodOf } from '../systems/mood';
-import { goItemUrl } from '../sprites/go';
+import { goItemUrl, goTypeIconUrl } from '../sprites/go';
+import { typeColor } from '../systems/cinematics';
 import { movementPersonality } from '../systems/personality';
 import { stepZoom, zoomLabel } from '../systems/zoom';
 import {
@@ -639,6 +640,20 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               />
             )}
             <span class="level-badge">Lv {visitor.level}</span>
+            <span
+              class="type-badge"
+              title={`${speciesName(visitor.speciesId)} · ${SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal'}`}
+              style={{ background: typeColor(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal') } as Record<string, string>}
+            >
+              {goTypeIconUrl(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal') && (
+                <img
+                  src={goTypeIconUrl(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal') ?? ''}
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                />
+              )}
+            </span>
             <span class="visitor-tag" aria-hidden="true">
               wild
             </span>
