@@ -95,27 +95,29 @@ export function App() {
         </div>
       )}
 
-      <SanctuaryScene save={save} />
-      <Toasts events={snapshot.events} />
-      <Hud save={save} />
-      <DevPanel save={save} />
+      <div class="stage">
+        <SanctuaryScene save={save} />
+        <Toasts events={snapshot.events} />
+        <Hud save={save} />
+        <DevPanel save={save} />
 
-      <div class="actions">
-        <button onClick={() => setPartyOpen(true)}>Battle party</button>
-        <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
-        <button
-          onClick={() => {
-            const blob = new Blob([game.exportSave()], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'poke-vibes-save.json';
-            link.click();
-            URL.revokeObjectURL(url);
-          }}
-        >
-          Export save
-        </button>
+        <div class="actions">
+          <button onClick={() => setPartyOpen(true)}>Battle party</button>
+          <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
+          <button
+            onClick={() => {
+              const blob = new Blob([game.exportSave()], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'poke-vibes-save.json';
+              link.click();
+              URL.revokeObjectURL(url);
+            }}
+          >
+            Export save
+          </button>
+        </div>
       </div>
 
       {dexOpen && <DexPanel save={save} onClose={() => setDexOpen(false)} />}
@@ -132,12 +134,19 @@ export function App() {
       <footer>
         <p>
           Fan-made, non-commercial idle game. Data and sprites courtesy of{' '}
-          <a href="https://pokeapi.co" target="_blank" rel="noreferrer">PokéAPI</a> and the{' '}
-          <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noreferrer">PokeAPI/sprites</a>{' '}
+          <a href="https://pokeapi.co" target="_blank" rel="noreferrer">
+            PokéAPI
+          </a>{' '}
+          and the{' '}
+          <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noreferrer">
+            PokeAPI/sprites
+          </a>{' '}
           project, and Pokémon GO sprite assets by{' '}
-          <a href="https://github.com/PokeMiners/pogo_assets" target="_blank" rel="noreferrer">PokeMiners</a>.
-          Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc.
-          and GAME FREAK Inc.
+          <a href="https://github.com/PokeMiners/pogo_assets" target="_blank" rel="noreferrer">
+            PokeMiners
+          </a>
+          . Pokémon and Pokémon character names are trademarks of Nintendo, Creatures Inc. and GAME
+          FREAK Inc.
         </p>
       </footer>
     </div>
