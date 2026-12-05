@@ -88,6 +88,11 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
             const src = source === 'go' && goUrl ? goUrl : spriteUrls.officialArtwork(s.id);
             return (
               <div class={`dex-cell${caught ? ' caught' : ' seen'}`} key={s.id}>
+                {caught && save.dex.shiny.includes(s.id) && (
+                  <span class="dex-shiny" aria-label="Shiny" title="Shiny">
+                    ✨
+                  </span>
+                )}
                 <img src={src} alt={s.name} loading="lazy" />
                 <span>
                   #{String(s.id).padStart(3, '0')} {caught ? s.name : '—'}

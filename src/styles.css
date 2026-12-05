@@ -482,6 +482,7 @@ button:hover {
 }
 
 .dex-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -492,6 +493,15 @@ button:hover {
   padding: 0.5rem 0.25rem;
   font-size: 0.75rem;
   text-align: center;
+}
+
+.dex-shiny {
+  position: absolute;
+  top: 3px;
+  right: 5px;
+  font-size: 0.62rem;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .dex-cell img {
