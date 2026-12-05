@@ -63,7 +63,7 @@ export interface Agent {
   strideAcc: number;
   moveT: number;
   speedJitter: number;
-  micro: 'peck' | null;
+  micro: 'peck' | 'graze' | 'look' | null;
   microT: number;
   microDur: number;
 }
@@ -117,6 +117,11 @@ export const MICRO_DURATION_MIN = 0.4;
 export const MICRO_DURATION_MAX = 0.9;
 export const MICRO_PECK_ROT = 8;
 export const MICRO_PECK_DIP = 2.5;
+export const MICRO_GRAZE_MIN = 1.2;
+export const MICRO_GRAZE_MAX = 2;
+export const MICRO_GRAZE_ROT = 12;
+export const MICRO_GRAZE_DIP = 3.5;
+export const MICRO_LOOK_DURATION = 0.7;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY_MIN = 16;
@@ -402,9 +407,17 @@ export function gaitSquash(agent: Agent): number {
 }
 
 export function gaitMicro(agent: Agent): number {
-  if (agent.micro !== 'peck' || agent.microT <= 0 || agent.mode === 'nap') return 0;
+  if ((agent.micro !== 'peck' && agent.micro !== 'graze') || agent.microT <= 0 || agent.mode === 'nap') return 0;
   const progress = 1 - agent.microT / Math.max(0.001, agent.microDur);
   return Math.sin(Math.PI * Math.min(1, Math.max(0, progress)));
+}
+
+export function gaitMicroPose(agent: Agent): { rot: number; dip: number } {
+  const amp = gaitMicro(agent);
+  if (amp <= 0) return { rot: 0, dip: 0 };
+  const depth = agent.micro === 'graze' ? MICRO_GRAZE_ROT : MICRO_PECK_ROT;
+  const dipAmp = agent.micro === 'graze' ? MICRO_GRAZE_DIP : MICRO_PECK_DIP;
+  return { rot: agent.facing * amp * depth, dip: amp * dipAmp };
 }
 
 export function hopperStretch(agent: Agent): number {
@@ -435,8 +448,13 @@ export function stepAgent(
 ): void {
   agent.lastMode = agent.mode;
   agent.turnT = Math.max(0, agent.turnT - dt);
+  const prevMicroT = agent.microT;
   agent.microT = Math.max(0, agent.microT - dt);
-  if (agent.microT === 0) agent.micro = null;
+  if (agent.microT === 0) {
+    agent.micro = null;
+  } else if (agent.micro === 'look' && prevMicroT > agent.microDur / 2 && agent.microT <= agent.microDur / 2) {
+    setFacing(agent, agent.facing === 1 ? -1 : 1);
+  }
   const spec = PROFILE_SPECS[profile];
 
   switch (agent.mode) {
@@ -446,8 +464,18 @@ export function stepAgent(
         setFacing(agent, agent.facing === 1 ? -1 : 1);
       }
       if (agent.microT <= 0 && (profile === 'walker' || profile === 'hopper') && rng() < MICRO_CHANCE * dt) {
-        agent.micro = 'peck';
-        agent.microDur = MICRO_DURATION_MIN + rng() * (MICRO_DURATION_MAX - MICRO_DURATION_MIN);
+        const kindRoll = rng();
+        if (kindRoll < 0.45) {
+          agent.micro = 'peck';
+          agent.microDur = MICRO_DURATION_MIN + rng() * (MICRO_DURATION_MAX - MICRO_DURATION_MIN);
+        } else if (kindRoll < 0.8) {
+          agent.micro = 'graze';
+          agent.microDur = MICRO_GRAZE_MIN + rng() * (MICRO_GRAZE_MAX - MICRO_GRAZE_MIN);
+        } else {
+          agent.micro = 'look';
+          agent.microDur = MICRO_LOOK_DURATION;
+          setFacing(agent, agent.facing === 1 ? -1 : 1);
+        }
         agent.microT = agent.microDur;
       }
       if (agent.timer <= 0) {
