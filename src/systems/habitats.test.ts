@@ -3,6 +3,7 @@ import { SPECIES_SEED } from '../data/pokedex';
 import { mulberry32, type Rng } from './locomotion';
 import {
   HABITATS,
+  habitatAnchor,
   habitatById,
   habitatPool,
   habitatUnlocked,
@@ -35,6 +36,17 @@ describe('habitat atlas', () => {
     }
   });
 
+  it('resolves scene anchors with a safe fallback', () => {
+    for (const habitat of HABITATS) {
+      const anchor = habitatAnchor(habitat.id);
+      expect(anchor.x).toBeGreaterThanOrEqual(0);
+      expect(anchor.x).toBeLessThanOrEqual(100);
+      expect(anchor.y).toBeGreaterThanOrEqual(0);
+      expect(anchor.y).toBeLessThanOrEqual(100);
+    }
+    expect(habitatAnchor('no-such-route')).toEqual({ x: 50, y: 60 });
+  });
+
   it('caches pools per habitat id', () => {
     const habitat = HABITATS[0];
     expect(habitat).toBeDefined();
@@ -43,7 +55,7 @@ describe('habitat atlas', () => {
   });
 
   it('falls back to a safe pool when a habitat type has no species', () => {
-    const empty: typeof HABITATS[number] = {
+    const empty: (typeof HABITATS)[number] = {
       id: 'void',
       name: 'Void',
       blurb: '',
@@ -51,6 +63,7 @@ describe('habitat atlas', () => {
       levelMin: 1,
       levelMax: 2,
       types: ['shadow'],
+      anchor: { x: 50, y: 60 },
     };
     expect(habitatPool(empty)).toEqual([25]);
   });

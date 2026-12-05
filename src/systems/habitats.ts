@@ -2,6 +2,11 @@ import { SPECIES_SEED } from '../data/pokedex';
 import type { Rng } from './locomotion';
 import { rollShiny } from './shiny';
 
+export interface HabitatAnchor {
+  x: number;
+  y: number;
+}
+
 export interface Habitat {
   id: string;
   name: string;
@@ -10,6 +15,7 @@ export interface Habitat {
   levelMin: number;
   levelMax: number;
   types: string[];
+  anchor: HabitatAnchor;
 }
 
 export const HABITATS: Habitat[] = [
@@ -21,6 +27,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 2,
     levelMax: 8,
     types: ['normal', 'grass', 'bug', 'flying'],
+    anchor: { x: 30, y: 55 },
   },
   {
     id: 'pond',
@@ -30,6 +37,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 5,
     levelMax: 14,
     types: ['water'],
+    anchor: { x: 74, y: 62 },
   },
   {
     id: 'forest',
@@ -39,6 +47,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 10,
     levelMax: 22,
     types: ['bug', 'grass', 'poison', 'fairy'],
+    anchor: { x: 12, y: 45 },
   },
   {
     id: 'ridge',
@@ -48,6 +57,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 18,
     levelMax: 32,
     types: ['fire', 'rock', 'ground'],
+    anchor: { x: 88, y: 38 },
   },
   {
     id: 'hollow',
@@ -57,6 +67,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 28,
     levelMax: 45,
     types: ['ghost', 'dark', 'psychic'],
+    anchor: { x: 10, y: 85 },
   },
   {
     id: 'peak',
@@ -66,6 +77,7 @@ export const HABITATS: Habitat[] = [
     levelMin: 40,
     levelMax: 60,
     types: ['ice', 'steel', 'dragon', 'fighting', 'electric'],
+    anchor: { x: 90, y: 30 },
   },
 ];
 
@@ -86,6 +98,12 @@ export function habitatPool(habitat: Habitat): number[] {
   return resolved;
 }
 
+const HABITAT_FALLBACK_ANCHOR: HabitatAnchor = { x: 50, y: 60 };
+
+export function habitatAnchor(id: string): HabitatAnchor {
+  return HABITATS.find((h) => h.id === id)?.anchor ?? HABITAT_FALLBACK_ANCHOR;
+}
+
 export function habitatById(id: string): Habitat | null {
   return HABITATS.find((h) => h.id === id) ?? null;
 }
@@ -98,7 +116,9 @@ export function unlockedHabitats(caughtCount: number): Habitat[] {
   return HABITATS.filter((h) => habitatUnlocked(h, caughtCount));
 }
 
-export function nextHabitatUnlock(caughtCount: number): { habitat: Habitat; remaining: number } | null {
+export function nextHabitatUnlock(
+  caughtCount: number,
+): { habitat: Habitat; remaining: number } | null {
   const locked = HABITATS.filter((h) => !habitatUnlocked(h, caughtCount));
   const next = locked[0];
   if (!next) return null;
