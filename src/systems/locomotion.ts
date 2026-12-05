@@ -65,11 +65,12 @@ export interface Agent {
   strideAcc: number;
   moveT: number;
   speedJitter: number;
-  micro: 'peck' | 'graze' | 'look' | null;
+  micro: 'peck' | 'graze' | 'look' | 'sit' | null;
   microT: number;
   microDur: number;
   napBias: number;
   lookExtra: number;
+  sitBias: number;
 }
 
 interface ProfileSpec {
@@ -126,6 +127,9 @@ export const MICRO_GRAZE_MAX = 2;
 export const MICRO_GRAZE_ROT = 12;
 export const MICRO_GRAZE_DIP = 3.5;
 export const MICRO_LOOK_DURATION = 0.7;
+export const MICRO_SIT_MIN = 1.5;
+export const MICRO_SIT_MAX = 3;
+export const MICRO_SIT_SQUASH = 0.12;
 
 export const HOP_GRAVITY = 40;
 export const HOP_VY_MIN = 16;
@@ -211,6 +215,7 @@ export function createAgent(
     microDur: 1,
     napBias: personality ? personality.napBias : 1,
     lookExtra: personality ? personality.lookExtra : 0,
+    sitBias: personality ? personality.sitBias : 0,
   };
 }
 
@@ -417,6 +422,12 @@ export function gaitSquash(agent: Agent): number {
   return 1 - WALK_STEP_SQUASH * Math.max(0, 1 - toStep / 0.1);
 }
 
+export function gaitMicroSquash(agent: Agent): number {
+  if (agent.micro !== 'sit' || agent.microT <= 0 || agent.mode === 'nap') return 1;
+  const progress = 1 - agent.microT / Math.max(0.001, agent.microDur);
+  return 1 - MICRO_SIT_SQUASH * Math.sin(Math.PI * Math.min(1, Math.max(0, progress)));
+}
+
 export function gaitMicro(agent: Agent): number {
   if ((agent.micro !== 'peck' && agent.micro !== 'graze') || agent.microT <= 0 || agent.mode === 'nap') return 0;
   const progress = 1 - agent.microT / Math.max(0.001, agent.microDur);
@@ -491,9 +502,15 @@ export function stepAgent(
           agent.micro = 'graze';
           agent.microDur = MICRO_GRAZE_MIN + rng() * (MICRO_GRAZE_MAX - MICRO_GRAZE_MIN);
         } else {
-          agent.micro = 'look';
-          agent.microDur = MICRO_LOOK_DURATION;
-          setFacing(agent, agent.facing === 1 ? -1 : 1);
+          const canSit = (profile === 'walker' || profile === 'hopper') && agent.sitBias > 0;
+          if (canSit && rng() < agent.sitBias) {
+            agent.micro = 'sit';
+            agent.microDur = MICRO_SIT_MIN + rng() * (MICRO_SIT_MAX - MICRO_SIT_MIN);
+          } else {
+            agent.micro = 'look';
+            agent.microDur = MICRO_LOOK_DURATION;
+            setFacing(agent, agent.facing === 1 ? -1 : 1);
+          }
         }
         agent.microT = agent.microDur;
       }

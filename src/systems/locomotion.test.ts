@@ -23,6 +23,9 @@ import {
   mulberry32,
   gaitMicro,
   gaitMicroPose,
+  gaitMicroSquash,
+  MICRO_SIT_MAX,
+  MICRO_SIT_MIN,
   MICRO_DURATION_MAX,
   MICRO_DURATION_MIN,
   MICRO_GRAZE_MAX,
@@ -703,23 +706,25 @@ describe('species personality wiring', () => {
     expect(agent.stride).toBeCloseTo(WALK_STRIDE * personality.strideScale);
     expect(agent.napBias).toBe(personality.napBias);
     expect(agent.lookExtra).toBe(personality.lookExtra);
+    expect(agent.sitBias).toBe(personality.sitBias);
   });
 
   it('keeps random jitter and neutral biases without a personality', () => {
     const agent = createAgent('walker', SCENE_ZONES, mulberry32(32));
     expect(agent.napBias).toBe(1);
     expect(agent.lookExtra).toBe(0);
+    expect(agent.sitBias).toBe(0);
     expect(agent.stride).toBe(WALK_STRIDE);
   });
 
   it('naps less often for low-nap personalities', () => {
-    const sleepy = createAgent('walker', SCENE_ZONES, mulberry32(33), { tempo: 1, strideScale: 1, napBias: 0, lookExtra: 0 });
+    const sleepy = createAgent('walker', SCENE_ZONES, mulberry32(33), { tempo: 1, strideScale: 1, napBias: 0, lookExtra: 0, sitBias: 0 });
     sleepy.mode = 'idle';
     sleepy.timer = DT / 2;
     stepAgent(sleepy, 'walker', SCENE_ZONES, DT, () => 0.34);
     expect(sleepy.mode).not.toBe('nap');
 
-    const calm = createAgent('walker', SCENE_ZONES, mulberry32(34), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0 });
+    const calm = createAgent('walker', SCENE_ZONES, mulberry32(34), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0, sitBias: 0 });
     calm.mode = 'idle';
     calm.timer = DT / 2;
     stepAgent(calm, 'walker', SCENE_ZONES, DT, () => 0.34);
@@ -727,7 +732,7 @@ describe('species personality wiring', () => {
   });
 
   it('look-heavy personalities glance more without breaking the base mix', () => {
-    const curious = createAgent('walker', SCENE_ZONES, mulberry32(35), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0.9 });
+    const curious = createAgent('walker', SCENE_ZONES, mulberry32(35), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0.9, sitBias: 0 });
     curious.mode = 'idle';
     curious.timer = 999;
     stepAgent(curious, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.1, 0.5]));
@@ -740,6 +745,51 @@ describe('species personality wiring', () => {
     plain.timer = 999;
     stepAgent(plain, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.6, 0.5]));
     expect(plain.micro).toBe('graze');
+  });
+
+  it('sits down for grounded profiles with a sit bias', () => {
+    const sitter = createAgent('walker', SCENE_ZONES, mulberry32(37), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0, sitBias: 0.5 });
+    sitter.mode = 'idle';
+    sitter.timer = 999;
+    stepAgent(sitter, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.9, 0.05, 0.5]));
+    expect(sitter.micro).toBe('sit');
+    expect(sitter.microDur).toBeGreaterThanOrEqual(MICRO_SIT_MIN - 0.001);
+    expect(sitter.microDur).toBeLessThanOrEqual(MICRO_SIT_MAX + 0.001);
+    expect(sitter.microT).toBe(sitter.microDur);
+  });
+
+  it('never sits without a sit bias and keeps the legacy look path', () => {
+    const plain = createAgent('walker', SCENE_ZONES, mulberry32(38));
+    plain.mode = 'idle';
+    plain.timer = 999;
+    stepAgent(plain, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.9, 0.5]));
+    expect(plain.micro).toBe('look');
+  });
+
+  it('resists sitting when the roll fails and falls back to looking', () => {
+    const picky = createAgent('walker', SCENE_ZONES, mulberry32(39), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0, sitBias: 0.5 });
+    picky.mode = 'idle';
+    picky.timer = 999;
+    stepAgent(picky, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.9, 0.9, 0.5]));
+    expect(picky.micro).toBe('look');
+  });
+
+  it('squashes the body smoothly across a sit and restores it at the edges', () => {
+    const sitter = createAgent('walker', SCENE_ZONES, mulberry32(40), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0, sitBias: 0.5 });
+    sitter.mode = 'idle';
+    sitter.micro = 'sit';
+    sitter.microDur = 2;
+    sitter.microT = 1;
+    const mid = gaitMicroSquash(sitter);
+    expect(mid).toBeLessThan(1);
+    expect(mid).toBeGreaterThan(1 - 0.13);
+
+    sitter.microT = 0.01;
+    expect(gaitMicroSquash(sitter)).toBeCloseTo(1, 1);
+
+    sitter.microT = 0;
+    sitter.micro = null;
+    expect(gaitMicroSquash(sitter)).toBe(1);
   });
 });
 
