@@ -16,7 +16,7 @@ import {
   typeColor,
   type ImpactEffect,
 } from '../systems/cinematics';
-import { spriteUrls } from '../sprites/registry';
+import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { goItemUrl, goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
@@ -81,12 +81,19 @@ function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant
 function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null }) {
   const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
   const profile = locomotionOf(combatant.speciesId);
+  const view = ally ? 'back' : 'front';
   const img = (
     <img
-      src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
+      src={animatedSpriteUrl(combatant.speciesId, combatant.shiny, view)}
       alt={combatant.name}
       class={`${combatant.shiny ? 'shiny' : ''} ${resting ? 'resting-fade' : ''}`}
       style={{ width: `${size}px`, height: `${size}px` }}
+      onError={(e) => {
+        const el = e.target as HTMLImageElement;
+        markShowdownMissing(combatant.speciesId, combatant.shiny, view);
+        const fallbackSrc = staticSpriteUrl(combatant.speciesId, combatant.shiny);
+        if (el.src !== fallbackSrc) el.src = fallbackSrc;
+      }}
     />
   );
   const body =

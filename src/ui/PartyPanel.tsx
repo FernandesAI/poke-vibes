@@ -1,7 +1,7 @@
 import type { SaveData } from '../save/save';
 import { game } from '../game';
 import { speciesName } from '../data/pokedex';
-import { spriteUrls } from '../sprites/registry';
+import { animatedSpriteUrl, staticSpriteUrl } from '../sprites/fallback';
 import { PARTY_MAX, partyLeadIndex } from '../systems/party';
 
 export function PartyPanel({ save, onClose }: { save: SaveData; onClose: () => void }) {
@@ -35,7 +35,12 @@ export function PartyPanel({ save, onClose }: { save: SaveData; onClose: () => v
                   onClick={() => game.togglePartyMember(i)}
                 >
                   <img
-                    src={spriteUrls.showdown(resident.speciesId)}
+                    onError={(e) => {
+                      const el = e.target as HTMLImageElement;
+                      const fallbackSrc = staticSpriteUrl(resident.speciesId, resident.shiny);
+                      if (el.src !== fallbackSrc) el.src = fallbackSrc;
+                    }}
+                    src={animatedSpriteUrl(resident.speciesId, resident.shiny, 'front')}
                     alt={speciesName(resident.speciesId)}
                     class={resident.shiny ? 'shiny' : ''}
                     loading="lazy"

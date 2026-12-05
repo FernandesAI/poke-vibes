@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { speciesName } from '../data/pokedex';
-import { spriteUrls } from '../sprites/registry';
+import { animatedSpriteUrl, staticSpriteUrl } from '../sprites/fallback';
 
 export function EvolutionOverlay({
   fromSpecies,
@@ -30,7 +30,15 @@ export function EvolutionOverlay({
         <div class="evolution-flash" aria-hidden="true" />
       ) : (
         <div class="evolution-reveal">
-          <img src={spriteUrls.showdown(toSpecies)} alt={speciesName(toSpecies)} />
+          <img
+            src={animatedSpriteUrl(toSpecies, false, 'front')}
+            alt={speciesName(toSpecies)}
+            onError={(e) => {
+              const el = e.target as HTMLImageElement;
+              const fallbackSrc = staticSpriteUrl(toSpecies, false);
+              if (el.src !== fallbackSrc) el.src = fallbackSrc;
+            }}
+          />
           <p>
             Congratulations! Your {speciesName(fromSpecies)} evolved into{' '}
             <strong>{speciesName(toSpecies)}</strong>!
