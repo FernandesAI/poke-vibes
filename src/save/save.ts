@@ -1,6 +1,8 @@
 export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
+export const HUNT_DUO_SLOTS = 6;
+export const HUNT_DUO_SIZE = 2;
 
 export interface SaveSettings {
   battleMode: 'manual' | 'auto';
@@ -50,6 +52,8 @@ export interface SaveData {
   foragePlots: ForagePlotState[];
   residents: SaveResident[];
   party: number[];
+  huntDuos: number[][];
+  activeDuoSlot: number;
   dex: {
     seen: number[];
     caught: number[];
@@ -87,6 +91,8 @@ export function createNewSave(now: number = Date.now()): SaveData {
     ],
     residents: [],
     party: [],
+    huntDuos: [[], [], [], [], [], []],
+    activeDuoSlot: 0,
     dex: {
       seen: [],
       caught: [],
@@ -202,6 +208,31 @@ function residentsCount(residents: unknown): number {
   return Array.isArray(residents) ? residents.length : 0;
 }
 
+function sanitizeHuntDuos(raw: unknown, residentCount: number): number[][] {
+  const slots: number[][] = [];
+  const arr = Array.isArray(raw) ? raw : [];
+  for (let i = 0; i < HUNT_DUO_SLOTS; i++) {
+    const slot = arr[i];
+    const members: number[] = [];
+    if (Array.isArray(slot)) {
+      for (const entry of slot) {
+        if (!isFiniteNumber(entry) || !Number.isInteger(entry)) continue;
+        if (entry < 0 || entry >= residentCount) continue;
+        if (members.includes(entry)) continue;
+        members.push(entry);
+        if (members.length >= HUNT_DUO_SIZE) break;
+      }
+    }
+    slots.push(members);
+  }
+  return slots;
+}
+
+function sanitizeActiveDuoSlot(raw: unknown): number {
+  if (!isFiniteNumber(raw) || !Number.isInteger(raw)) return 0;
+  return Math.min(HUNT_DUO_SLOTS - 1, Math.max(0, raw));
+}
+
 function sanitizeParty(raw: unknown, residentCount: number): number[] {
   if (!Array.isArray(raw)) return [];
   const out: number[] = [];
@@ -237,6 +268,8 @@ export function migrate(raw: unknown): SaveData {
     foragePlots: sanitizePlots(r.foragePlots),
     residents: sanitizeResidents(r.residents),
     party: sanitizeParty(r.party, residentsCount(r.residents)),
+    huntDuos: sanitizeHuntDuos(r.huntDuos, residentsCount(r.residents)),
+    activeDuoSlot: sanitizeActiveDuoSlot(r.activeDuoSlot),
     dex: {
       seen: sanitizeIdList(dex.seen),
       caught: sanitizeIdList(dex.caught),

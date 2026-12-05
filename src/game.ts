@@ -40,6 +40,7 @@ import {
 import type { Rng } from './systems/locomotion';
 import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
+import { activateHuntDuo, setHuntDuo } from './systems/hunt';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
 export const pokeApi = new PokeApiClient({ cache: new IdbPokeApiCache() });
@@ -451,6 +452,26 @@ class GameController {
   devSetShinyRate(percent: number): void {
     if (!DEV_MODE) return;
     setShinyRate(percent / 100);
+  }
+
+  setHuntDuo(slot: number, members: number[]): boolean {
+    const save = saveManager.current;
+    if (!save) return false;
+    const ok = setHuntDuo(save, slot, members);
+    if (!ok) return false;
+    this.setSave();
+    this.emit();
+    return true;
+  }
+
+  activateHuntDuo(slot: number): boolean {
+    const save = saveManager.current;
+    if (!save) return false;
+    const ok = activateHuntDuo(save, slot);
+    if (!ok) return false;
+    this.setSave();
+    this.emit();
+    return true;
   }
 
   devQueueShiny(): void {
