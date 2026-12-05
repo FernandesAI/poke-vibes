@@ -2,6 +2,8 @@ import { berryById, PLOT_BERRY_CYCLE } from '../data/berries';
 import { SPECIES_SEED } from '../data/pokedex';
 import type { SaveData, SaveResident } from '../save/save';
 import { MAX_LEVEL, expForLevel } from './exp';
+import type { Rng } from './locomotion';
+import { advanceHunt } from './hunts';
 
 export const PLOT_COUNT = 4;
 export const HUNGER_DECAY_PER_MINUTE = 0.05;
@@ -20,7 +22,11 @@ export type SimEvent =
   | { type: 'harvest'; berry: string }
   | { type: 'eat'; residentIndex: number; berry: string }
   | { type: 'level-up'; residentIndex: number; level: number }
-  | { type: 'evolution'; residentIndex: number; fromSpecies: number; toSpecies: number };
+  | { type: 'evolution'; residentIndex: number; fromSpecies: number; toSpecies: number }
+  | { type: 'hunt-capture'; habitatId: string; speciesId: number; shiny: boolean }
+  | { type: 'hunt-defeat'; habitatId: string; speciesId: number }
+  | { type: 'hunt-overwhelmed'; habitatId: string; speciesId: number }
+  | { type: 'hunt-return'; habitatId: string; captures: number; defeats: number };
 
 export function createForagePlots(): ForagePlot[] {
   return Array.from({ length: PLOT_COUNT }, (_, slot) => ({
@@ -70,7 +76,7 @@ export function levelUpAndEvolve(save: SaveData, resident: SaveResident, index: 
   }
 }
 
-export function simulateMinutes(save: SaveData, minutes: number): SimEvent[] {
+export function simulateMinutes(save: SaveData, minutes: number, rng: Rng = Math.random): SimEvent[] {
   if (minutes <= 0) return [];
   const events: SimEvent[] = [];
   const clamped = Math.min(minutes, 14 * 24 * 60);
@@ -109,6 +115,8 @@ export function simulateMinutes(save: SaveData, minutes: number): SimEvent[] {
       levelUpAndEvolve(save, resident, index, events);
     }
   });
+
+  advanceHunt(save, clamped, events, rng);
 
   return events.slice(0, MAX_STORED_EVENTS);
 }

@@ -1,6 +1,26 @@
 export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
+export const HUNT_SQUAD_SLOTS = 3;
+export const HUNT_SQUAD_SIZE = 2;
+
+export type HuntEncounterResult = 'captured' | 'defeated' | 'overwhelmed';
+
+export interface SaveHuntEncounter {
+  speciesId: number;
+  level: number;
+  shiny: boolean;
+  result: HuntEncounterResult;
+}
+
+export interface SaveActiveHunt {
+  habitatId: string;
+  squad: number[];
+  startedAt: number;
+  minutesLeft: number;
+  encounterIn: number;
+  log: SaveHuntEncounter[];
+}
 
 export interface SaveSettings {
   battleMode: 'manual' | 'auto';
@@ -50,6 +70,8 @@ export interface SaveData {
   foragePlots: ForagePlotState[];
   residents: SaveResident[];
   party: number[];
+  huntSquads: number[][];
+  activeHunt: SaveActiveHunt | null;
   dex: {
     seen: number[];
     caught: number[];
@@ -87,6 +109,8 @@ export function createNewSave(now: number = Date.now()): SaveData {
     ],
     residents: [],
     party: [],
+    huntSquads: [[], [], []],
+    activeHunt: null,
     dex: {
       seen: [],
       caught: [],
@@ -215,6 +239,68 @@ function sanitizeParty(raw: unknown, residentCount: number): number[] {
   return out;
 }
 
+function sanitizeHuntSquads(raw: unknown, residentCount: number): number[][] {
+  const slots: number[][] = [];
+  const arr = Array.isArray(raw) ? raw : [];
+  for (let i = 0; i < HUNT_SQUAD_SLOTS; i++) {
+    const slot = arr[i];
+    const members: number[] = [];
+    if (Array.isArray(slot)) {
+      for (const entry of slot) {
+        if (!isFiniteNumber(entry) || !Number.isInteger(entry)) continue;
+        if (entry < 0 || entry >= residentCount) continue;
+        if (members.includes(entry)) continue;
+        members.push(entry);
+        if (members.length >= HUNT_SQUAD_SIZE) break;
+      }
+    }
+    slots.push(members);
+  }
+  return slots;
+}
+
+function sanitizeActiveHunt(raw: unknown, residentCount: number): SaveActiveHunt | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  if (typeof r.habitatId !== 'string') return null;
+  const squad: number[] = [];
+  if (Array.isArray(r.squad)) {
+    for (const entry of r.squad) {
+      if (!isFiniteNumber(entry) || !Number.isInteger(entry)) continue;
+      if (entry < 0 || entry >= residentCount) continue;
+      if (squad.includes(entry)) continue;
+      squad.push(entry);
+      if (squad.length >= HUNT_SQUAD_SIZE) break;
+    }
+  }
+  if (squad.length === 0) return null;
+  const log: SaveHuntEncounter[] = [];
+  if (Array.isArray(r.log)) {
+    for (const entry of r.log) {
+      if (typeof entry !== 'object' || entry === null) continue;
+      const e = entry as Record<string, unknown>;
+      if (!isFiniteNumber(e.speciesId)) continue;
+      const result = e.result;
+      if (result !== 'captured' && result !== 'defeated' && result !== 'overwhelmed') continue;
+      log.push({
+        speciesId: e.speciesId,
+        level: clampCount(e.level, 1),
+        shiny: e.shiny === true,
+        result,
+      });
+      if (log.length >= 12) break;
+    }
+  }
+  return {
+    habitatId: r.habitatId,
+    squad,
+    startedAt: isFiniteNumber(r.startedAt) ? r.startedAt : Date.now(),
+    minutesLeft: clampCount(r.minutesLeft, 0),
+    encounterIn: clampCount(r.encounterIn, 0),
+    log,
+  };
+}
+
 export function migrate(raw: unknown): SaveData {
   if (typeof raw !== 'object' || raw === null) return createNewSave();
   const r = raw as Record<string, unknown>;
@@ -237,6 +323,8 @@ export function migrate(raw: unknown): SaveData {
     foragePlots: sanitizePlots(r.foragePlots),
     residents: sanitizeResidents(r.residents),
     party: sanitizeParty(r.party, residentsCount(r.residents)),
+    huntSquads: sanitizeHuntSquads(r.huntSquads, residentsCount(r.residents)),
+    activeHunt: sanitizeActiveHunt(r.activeHunt, residentsCount(r.residents)),
     dex: {
       seen: sanitizeIdList(dex.seen),
       caught: sanitizeIdList(dex.caught),
