@@ -280,7 +280,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           {battle.over && outcome === 'caught' && (
             <div class="capture-ceremony" aria-hidden="true">
               <span class="ceremony-ball" />
-              <span class="ceremony-stars">
+              <span class={`ceremony-stars${battle.wild.shiny ? ' gold' : ''}`}>
                 <i />
                 <i />
                 <i />
