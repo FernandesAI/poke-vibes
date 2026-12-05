@@ -83,6 +83,7 @@ export interface BattleCombatant {
   shiny: boolean;
   status: BattleStatus | null;
   stages: StatStages;
+  guaranteedCapture?: boolean;
 }
 
 export type BattleStatus = 'paralysis' | 'burn' | 'poison';
@@ -299,6 +300,10 @@ export function catchChance(wild: BattleCombatant): number {
   return Math.min(0.95, CATCH_BASE * (1 - CATCH_HP_WEIGHT * ratio));
 }
 
+export function wildCaptureChance(wild: BattleCombatant): number {
+  return wild.guaranteedCapture ? 1 : catchChance(wild);
+}
+
 export function beginBattle(player: BattleCombatant, wild: BattleCombatant): BattleState {
   return {
     player,
@@ -468,7 +473,7 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
       }
       next.ballsUsed += 1;
       pushLog(next, `You threw a Pok\u00e9 Ball! (${next.ballsUsed})`);
-      if (rng() < catchChance(next.wild)) {
+      if (rng() < wildCaptureChance(next.wild)) {
         pushLog(next, `Gotcha! ${next.wild.name} was caught!`);
         next.over = true;
         next.outcome = 'caught';
@@ -532,7 +537,7 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
     }
     next.ballsUsed += 1;
     pushLog(next, `You threw a Poké Ball! (${next.ballsUsed})`);
-    if (rng() < catchChance(next.wild)) {
+    if (rng() < wildCaptureChance(next.wild)) {
       pushLog(next, `Gotcha! ${next.wild.name} was caught!`);
       next.over = true;
       next.outcome = 'caught';
