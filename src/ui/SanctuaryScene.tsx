@@ -39,7 +39,10 @@ import {
 } from '../systems/visitors';
 import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
 import { activeDuo } from '../systems/hunt';
+import { pickLegendaryEncounter, pityDue } from '../systems/pity';
 import { HuntDock } from './HuntDock';
+
+const PITY_LINGER_SECONDS = 600;
 
 interface ResidentView {
   speciesId: number;
@@ -52,6 +55,7 @@ interface ResidentView {
 
 interface VisitorView extends ResidentView {
   id: number;
+  pity: boolean;
 }
 
 interface AgentVisual {
@@ -124,6 +128,16 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const huntDuoRef = useRef(huntDuo);
   huntDuoRef.current = huntDuo;
 
+  const huntPityCarryRef = useRef(0);
+  const pityDueRef = useRef(false);
+  const leadLevelRef = useRef(10);
+  pityDueRef.current = pityDue(save);
+  const pityLeadIndex = save.party[0];
+  leadLevelRef.current =
+    (pityLeadIndex !== undefined ? save.residents[pityLeadIndex]?.level : undefined) ??
+    save.residents[0]?.level ??
+    10;
+
   const residents: ResidentView[] = save.residents.map((r) => ({
     speciesId: r.speciesId,
     level: r.level,
@@ -137,7 +151,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
 
   const encounterVisitor = (visitor: VisitorView) => {
-    if (!game.startWildEncounter(visitor.speciesId, visitor.level, visitor.shiny)) return;
+    if (!game.startWildEncounter(visitor.speciesId, visitor.level, visitor.shiny, visitor.pity)) return;
     visitorsRef.current = visitorsRef.current.filter((v) => v.id !== visitor.id);
     visitorRuntimesRef.current.delete(visitor.id);
     setVisitors(visitorsRef.current);
@@ -214,7 +228,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     };
 
     const spawnVisitor = (now: number) => {
-      const pick = pickVisitor(rng);
+      const usePity = pityDueRef.current;
+      const pityPick = usePity ? pickLegendaryEncounter(rng, leadLevelRef.current) : null;
+      const pick = pityPick ?? pickVisitor(rng);
       const id = nextVisitorIdRef.current++;
       const profile = locomotionOf(pick.speciesId);
       const agent = createAgent(profile, SCENE_ZONES, rng, movementPersonality(pick.speciesId));
@@ -241,7 +257,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         speciesId: pick.speciesId,
         shiny: pick.shiny,
         leaving: false,
-        leaveAt: now + lingerDuration(rng) * 1000,
+        leaveAt: now + (usePity ? PITY_LINGER_SECONDS : lingerDuration(rng)) * 1000,
         exitX: 0,
       });
       visitorsRef.current = [
@@ -249,11 +265,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         {
           id,
           speciesId: pick.speciesId,
-          level: visitorLevel(rng),
+          level: pityPick ? pityPick.level : visitorLevel(rng),
           shiny: pick.shiny,
           profile,
           hunger: 100,
           happiness: 70,
+          pity: usePity,
         },
       ];
       setVisitors(visitorsRef.current);
@@ -427,6 +444,27 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         visitorsRef.current.length < VISITOR_MAX
       ) {
         spawnVisitor(now);
+      }
+
+      if (pityDueRef.current && !visitorsRef.current.some((v) => v.pity)) {
+        if (visitorsRef.current.length >= VISITOR_MAX) {
+          const oldest = visitorsRef.current.find((v) => !v.pity);
+          if (oldest) {
+            visitorsRef.current = visitorsRef.current.filter((v) => v.id !== oldest.id);
+            visitorRuntimesRef.current.delete(oldest.id);
+            setVisitors(visitorsRef.current);
+          }
+        }
+        if (visitorsRef.current.length < VISITOR_MAX) spawnVisitor(now);
+      }
+
+      if (huntDuoRef.current.length > 0) {
+        huntPityCarryRef.current += dt;
+        if (huntPityCarryRef.current >= 60) {
+          const minutes = Math.floor(huntPityCarryRef.current / 60);
+          huntPityCarryRef.current -= minutes * 60;
+          game.addHuntPityMinutes(minutes);
+        }
       }
 
       const activeTrap = trapRef.current;
@@ -675,7 +713,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         {visitors.map((visitor) => (
           <div
             key={`visitor-${visitor.id}`}
-            class={`resident visitor profile-${visitor.profile}`}
+            class={`resident visitor profile-${visitor.profile}${visitor.pity ? ' pity' : ''}`}
             title="Wild Pokémon — click to engage"
             onClick={() => encounterVisitor(visitor)}
             ref={(el) => {
@@ -715,6 +753,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               />
             )}
             <span class="level-badge">Lv {visitor.level}</span>
+            {visitor.pity && <span class="legendary-badge">Legendary</span>}
             <span
               class="type-badge"
               title={`${speciesName(visitor.speciesId)} · ${SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal'}`}
@@ -730,7 +769,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               )}
             </span>
             <span class="visitor-tag" aria-hidden="true">
-              wild
+              {visitor.pity ? 'legendary' : 'wild'}
             </span>
           </div>
         ))}
