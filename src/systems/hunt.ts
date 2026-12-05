@@ -1,5 +1,6 @@
 import type { SaveData } from '../save/save';
 import { HUNT_DUO_SLOTS, HUNT_DUO_SIZE } from '../save/save';
+import { HABITATS } from './habitats';
 
 export { HUNT_DUO_SLOTS, HUNT_DUO_SIZE };
 
@@ -34,4 +35,15 @@ export function activateHuntDuo(save: SaveData, slot: number): boolean {
 export function activeDuo(save: SaveData): number[] {
   const duo = save.huntDuos[save.activeDuoSlot];
   return Array.isArray(duo) ? duo : [];
+}
+
+export function setHuntRoute(save: SaveData, routeId: unknown): boolean {
+  if (typeof routeId !== 'string') return false;
+  if (!HABITATS.some((h) => h.id === routeId)) return false;
+  save.huntRoute = routeId;
+  return true;
+}
+
+export function huntRoute(save: SaveData): string {
+  return HABITATS.some((h) => h.id === save.huntRoute) ? save.huntRoute : 'meadow';
 }

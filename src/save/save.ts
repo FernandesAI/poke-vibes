@@ -1,3 +1,5 @@
+import { HABITATS } from '../systems/habitats';
+
 export const SAVE_VERSION = 4;
 export const SAVE_KEY = 'poke-vibes-save';
 export const MAX_OFFLINE_DAYS = 14;
@@ -54,6 +56,7 @@ export interface SaveData {
   party: number[];
   huntDuos: number[][];
   activeDuoSlot: number;
+  huntRoute: string;
   huntPityMinutes: number;
   dex: {
     seen: number[];
@@ -94,6 +97,7 @@ export function createNewSave(now: number = Date.now()): SaveData {
     party: [],
     huntDuos: [[], [], [], [], [], []],
     activeDuoSlot: 0,
+    huntRoute: 'meadow',
     huntPityMinutes: 0,
     dex: {
       seen: [],
@@ -272,6 +276,8 @@ export function migrate(raw: unknown): SaveData {
     party: sanitizeParty(r.party, residentsCount(r.residents)),
     huntDuos: sanitizeHuntDuos(r.huntDuos, residentsCount(r.residents)),
     activeDuoSlot: sanitizeActiveDuoSlot(r.activeDuoSlot),
+    huntRoute:
+      typeof r.huntRoute === 'string' && HABITATS.some((h) => h.id === r.huntRoute) ? r.huntRoute : 'meadow',
     huntPityMinutes: isFiniteNumber(r.huntPityMinutes)
       ? Math.max(0, Math.min(60, Math.floor(r.huntPityMinutes)))
       : 0,

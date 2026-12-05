@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewSave, migrate } from '../save/save';
-import { HUNT_DUO_SLOTS, HUNT_DUO_SIZE, activateHuntDuo, activeDuo, normalizeDuo, setHuntDuo } from './hunt';
+import { HUNT_DUO_SLOTS, HUNT_DUO_SIZE, activateHuntDuo, activeDuo, normalizeDuo, setHuntDuo, setHuntRoute, huntRoute } from './hunt';
 
 function saveWithResidents(count: number) {
   const save = createNewSave();
@@ -75,5 +75,34 @@ describe('hunt duos', () => {
     expect(migrate(raw).activeDuoSlot).toBe(HUNT_DUO_SLOTS - 1);
     raw.activeDuoSlot = -3;
     expect(migrate(raw).activeDuoSlot).toBe(0);
+  });
+});
+
+describe('hunt routes', () => {
+  it('accepts only known habitat ids', () => {
+    const save = createNewSave();
+    expect(save.huntRoute).toBe('meadow');
+    expect(setHuntRoute(save, 'pond')).toBe(true);
+    expect(save.huntRoute).toBe('pond');
+    expect(setHuntRoute(save, 'nowhere')).toBe(false);
+    expect(setHuntRoute(save, 7)).toBe(false);
+    expect(setHuntRoute(save, null)).toBe(false);
+    expect(save.huntRoute).toBe('pond');
+    expect(huntRoute(save)).toBe('pond');
+  });
+
+  it('falls back to the meadow for corrupted routes', () => {
+    const save = createNewSave();
+    save.huntRoute = 'bogus';
+    expect(huntRoute(save)).toBe('meadow');
+  });
+
+  it('round-trips the route through migration', () => {
+    const save = createNewSave();
+    setHuntRoute(save, 'peak');
+    const migrated = migrate(JSON.parse(JSON.stringify(save)));
+    expect(migrated.huntRoute).toBe('peak');
+    const broken = migrate({ ...JSON.parse(JSON.stringify(save)), huntRoute: 'narnia' });
+    expect(broken.huntRoute).toBe('meadow');
   });
 });

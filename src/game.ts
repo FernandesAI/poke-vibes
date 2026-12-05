@@ -40,7 +40,7 @@ import {
 import type { Rng } from './systems/locomotion';
 import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
-import { activateHuntDuo, setHuntDuo } from './systems/hunt';
+import { activateHuntDuo, setHuntDuo, setHuntRoute as applyHuntRoute } from './systems/hunt';
 import { advanceHuntPity, isLegendaryQuality, pickLegendaryEncounter, pityDue } from './systems/pity';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
@@ -501,6 +501,16 @@ class GameController {
     const save = saveManager.current;
     if (!save) return false;
     const ok = activateHuntDuo(save, slot);
+    if (!ok) return false;
+    this.setSave();
+    this.emit();
+    return true;
+  }
+
+  setHuntRoute(routeId: string): boolean {
+    const save = saveManager.current;
+    if (!save) return false;
+    const ok = applyHuntRoute(save, routeId);
     if (!ok) return false;
     this.setSave();
     this.emit();
