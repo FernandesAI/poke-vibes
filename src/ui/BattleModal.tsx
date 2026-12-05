@@ -91,6 +91,8 @@ function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: Bat
       <span class="hover-layer" aria-hidden="true">{img}</span>
     ) : profile === 'swimmer' ? (
       <span class="sway-layer" aria-hidden="true">{img}</span>
+    ) : profile === 'walker' || profile === 'hopper' ? (
+      <span class="ground-layer" aria-hidden="true">{img}</span>
     ) : (
       img
     );
