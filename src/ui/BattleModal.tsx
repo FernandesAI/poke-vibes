@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../game';
 import type { BattleCombatant, BattleState } from '../systems/battle';
-import { hpStage, STATUS_CHIP } from '../systems/battle';
+import { expReward, hpStage, STATUS_CHIP } from '../systems/battle';
 import {
   IMPACT_LIFETIME_MS as FX_LIFE,
   impactEffect,
@@ -232,6 +232,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />
           <span class="ball-arc" aria-hidden="true" />
           <span class="flash-burst" aria-hidden="true" />
+          {battle.over && outcome === 'won' && (
+            <span key={`exp-${battle.log.length}`} class="exp-float" aria-hidden="true">
+              +{expReward(battle.wild)} exp
+            </span>
+          )}
           {battle.over && outcome === 'caught' && (
             <div class="capture-ceremony" aria-hidden="true">
               <span class="ceremony-ball" />
