@@ -477,39 +477,41 @@ describe('gait', () => {
     expect(flips).toBeLessThan(60);
   });
 
-  it('paces the stride faster when moving quickly than when closing in', () => {
+  it('paces the stride briskly while cruising and settles once arrived', () => {
     const cruise = createAgent('walker', SCENE_ZONES, mulberry32(31));
-    const closing = createAgent('walker', SCENE_ZONES, mulberry32(37));
-    for (const agent of [cruise, closing]) {
+    const arrived = createAgent('walker', SCENE_ZONES, mulberry32(37));
+    for (const agent of [cruise, arrived]) {
       agent.mode = 'move';
       agent.stepping = true;
       agent.pauseT = 0;
       agent.stepT = 0;
     }
     let cruiseFlips = 0;
-    let closingFlips = 0;
+    let arrivedFlips = 0;
     let prevCruise: 1 | -1 = cruise.legDir;
-    let prevClosing: 1 | -1 = closing.legDir;
+    let prevArrived: 1 | -1 = arrived.legDir;
     for (let i = 0; i < 60 * 6; i++) {
       cruise.goal = { x: 90, y: 60 };
       cruise.x = 40;
+      cruise.y = 60;
       cruise.facing = 1;
       cruise.turnT = 0;
       stepAgent(cruise, 'walker', SCENE_ZONES, DT, mulberry32(41));
       if (cruise.legDir !== prevCruise) cruiseFlips++;
       prevCruise = cruise.legDir as 1 | -1;
 
-      closing.goal = { x: 3, y: 60 };
-      closing.x = 4;
-      closing.facing = -1;
-      closing.turnT = 0;
-      stepAgent(closing, 'walker', SCENE_ZONES, DT, mulberry32(43));
-      if (closing.legDir !== prevClosing) closingFlips++;
-      prevClosing = closing.legDir as 1 | -1;
+      arrived.goal = { x: 3, y: 60 };
+      arrived.x = 4;
+      arrived.y = 60;
+      arrived.facing = -1;
+      arrived.turnT = 0;
+      stepAgent(arrived, 'walker', SCENE_ZONES, DT, mulberry32(43));
+      if (arrived.legDir !== prevArrived) arrivedFlips++;
+      prevArrived = arrived.legDir as 1 | -1;
     }
     expect(cruiseFlips).toBeGreaterThan(10);
-    expect(closingFlips).toBeGreaterThan(3);
-    expect(cruiseFlips).toBeGreaterThan(closingFlips * 1.5);
+    expect(cruiseFlips).toBeGreaterThan(arrivedFlips);
+    expect(arrived.mode).toBe('idle');
   });
 
   it('gaitBob peaks right after a pose flip and settles mid-step', () => {
