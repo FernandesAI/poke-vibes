@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { berryById } from '../data/berries';
 import { speciesName } from '../data/pokedex';
-import { habitatById } from '../systems/habitats';
 import type { SimEvent } from '../systems/simulation';
 
 export const TOAST_LIFETIME_MS = 3200;
@@ -26,23 +25,6 @@ function describe(event: SimEvent, id: number): ToastItem {
       cls: 'toast evolve',
       text: `✨ ${speciesName(event.fromSpecies)} evolved into ${speciesName(event.toSpecies)}!`,
     };
-  }
-  if (event.type === 'hunt-capture') {
-    const habitat = habitatById(event.habitatId);
-    return {
-      id,
-      cls: 'toast capture',
-      text: `🎯 ${event.shiny ? '✨ ' : ''}Caught ${speciesName(event.speciesId)} in ${habitat?.name ?? 'the wild'}!`,
-    };
-  }
-  if (event.type === 'hunt-defeat') {
-    return { id, cls: 'toast', text: `⚔️ Wild ${speciesName(event.speciesId)} worn out — no ball to spare` };
-  }
-  if (event.type === 'hunt-overwhelmed') {
-    return { id, cls: 'toast', text: `💨 The patrol retreated from ${speciesName(event.speciesId)}!` };
-  }
-  if (event.type === 'hunt-return') {
-    return { id, cls: 'toast', text: `🏕️ Patrol returned · ${event.captures} caught · ${event.defeats} worn out` };
   }
   return { id, cls: 'toast', text: '🍽️ Yum!' };
 }
