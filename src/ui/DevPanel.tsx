@@ -89,6 +89,7 @@ export function DevPanel({ save }: { save: SaveData }) {
         <button onClick={() => game.startScout()}>Wild battle</button>
         <button onClick={() => game.devUnlockDex()}>Unlock all pokedex</button>
         <button onClick={() => { game.devQueueShiny(); flash('Next encounter will be shiny'); }}>Next wild ✨</button>
+        <button onClick={() => { game.devGrantPity(); flash('Legendary pity armed — next wild is guaranteed'); }}>Legendary pity</button>
         <button onClick={() => game.devReset()}>Reset save</button>
       </div>
       <div class="dev-section">

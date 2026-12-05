@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { SaveData } from '../save/save';
 import { HUNT_DUO_SLOTS, HUNT_DUO_SIZE } from '../systems/hunt';
+import { LEGENDARY_PITY_MINUTES, pityDue } from '../systems/pity';
 import { speciesName } from '../data/pokedex';
 import { animatedSpriteUrl, staticSpriteUrl } from '../sprites/fallback';
 import { game } from '../game';
@@ -101,6 +102,17 @@ export function HuntDock({ save }: { save: SaveData }) {
           </div>
         </div>
       )}
+
+      <div class={`dock-pity${pityDue(save) ? ' due' : ''}`} title="Hunt with your duo for one hour without a Legendary catch and the next encounter is a guaranteed Legendary">
+        <span class="dock-pity-label">
+          {pityDue(save)
+            ? 'Legendary guaranteed!'
+            : `Legendary guarantee ${save.huntPityMinutes}/${LEGENDARY_PITY_MINUTES} min`}
+        </span>
+        <div class="dock-pity-bar">
+          <span style={{ width: `${Math.min(100, (save.huntPityMinutes / LEGENDARY_PITY_MINUTES) * 100)}%` }} />
+        </div>
+      </div>
     </div>
   );
 }
