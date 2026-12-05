@@ -6,6 +6,8 @@ import {
   IMPACT_LIFETIME_MS as FX_LIFE,
   impactEffect,
   INTRO_DURATION_MS,
+  LUNGE_DURATION_MS,
+  lungeClass,
   PROJECTILE_DURATION_MS,
   projectileFx,
   shakeClass,
@@ -14,7 +16,7 @@ import {
   typeColor,
   type ImpactEffect,
 } from '../systems/cinematics';
-import { spriteUrls } from '../sprites/registry';
+import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { goItemUrl, goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
@@ -76,15 +78,22 @@ function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant
   );
 }
 
-function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number }) {
+function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null }) {
   const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
   const profile = locomotionOf(combatant.speciesId);
+  const view = ally ? 'back' : 'front';
   const img = (
     <img
-      src={spriteUrls.showdownView(combatant.speciesId, combatant.shiny, ally ? 'back' : 'front')}
+      src={animatedSpriteUrl(combatant.speciesId, combatant.shiny, view)}
       alt={combatant.name}
       class={`${combatant.shiny ? 'shiny' : ''} ${resting ? 'resting-fade' : ''}`}
       style={{ width: `${size}px`, height: `${size}px` }}
+      onError={(e) => {
+        const el = e.target as HTMLImageElement;
+        markShowdownMissing(combatant.speciesId, combatant.shiny, view);
+        const fallbackSrc = staticSpriteUrl(combatant.speciesId, combatant.shiny);
+        if (el.src !== fallbackSrc) el.src = fallbackSrc;
+      }}
     />
   );
   const body =
@@ -100,7 +109,7 @@ function BattleSprite({ combatant, ally, resting, stageWidth }: { combatant: Bat
       img
     );
   return (
-    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'}`} style={plate}>
+    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'} ${lunge ?? ''}`} style={plate}>
       {body}
       <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
@@ -112,6 +121,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const [intro, setIntro] = useState(true);
   const [zoomed, setZoomed] = useState(false);
   const [fx, setFx] = useState<FloatingFx | null>(null);
+  const [lunge, setLunge] = useState<{ cls: string; id: number } | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState(448);
 
@@ -144,6 +154,9 @@ export function BattleModal({ battle }: { battle: BattleState }) {
       const attack = seq !== prevAttackSeq.current ? battle.lastAttack : null;
       prevAttackSeq.current = seq;
       if (!prev) return;
+      if (attack) {
+        setLunge({ cls: lungeClass(attack.by), id: Date.now() });
+      }
       const crit = battle.log[battle.log.length - 1] === 'A critical hit!';
       let next: FloatingFx | null = null;
       if (battle.wild.hp < prev.wild) {
@@ -171,6 +184,12 @@ export function BattleModal({ battle }: { battle: BattleState }) {
     const id = window.setTimeout(() => setFx(null), life);
     return () => window.clearTimeout(id);
   }, [fx]);
+
+  useEffect(() => {
+    if (!lunge) return;
+    const id = window.setTimeout(() => setLunge(null), LUNGE_DURATION_MS);
+    return () => window.clearTimeout(id);
+  }, [lunge]);
 
   useEffect(() => {
     if (!auto || battle.over || intro) return;
@@ -228,8 +247,8 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <span class="letterbox letterbox-top" aria-hidden="true" />
           <span class="letterbox letterbox-bottom" aria-hidden="true" />
           <span class={`camera-inner ${zoomed ? 'camera-in' : 'camera-out'}`}>
-            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} />
-            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} />
+            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-foe' ? lunge.cls : null} />
+            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-ally' ? lunge.cls : null} />
           </span>
           <BattleInfo combatant={battle.wild} ally={false} infoWidth={battleInfoWidth(stageWidth)} />
           <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />

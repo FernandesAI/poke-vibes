@@ -23,6 +23,7 @@ import {
   type LocomotionProfile,
 } from '../systems/locomotion';
 import { updateSpriteView, type SpriteView } from '../systems/facing';
+import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { MOOD_ICON, moodOf } from '../systems/mood';
 import { goItemUrl } from '../sprites/go';
 import { stepZoom, zoomLabel } from '../systems/zoom';
@@ -161,6 +162,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     for (const r of residents) {
       for (const spriteView of ['front', 'back'] as const) {
         const pre = new Image();
+        pre.onerror = () => markShowdownMissing(r.speciesId, r.shiny, spriteView);
         pre.src = spriteUrls.showdownView(r.speciesId, r.shiny, spriteView);
       }
     }
@@ -220,6 +222,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       setVisitors(visitorsRef.current);
       for (const spriteView of ['front', 'back'] as const) {
         const pre = new Image();
+        pre.onerror = () => markShowdownMissing(pick.speciesId, pick.shiny, spriteView);
         pre.src = spriteUrls.showdownView(pick.speciesId, pick.shiny, spriteView);
       }
       const content = contentRef.current;
@@ -275,8 +278,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const viewState = updateSpriteView(rt.view, rt.agent.vx, rt.agent.vy, rt.viewAcc, dt);
       rt.view = viewState.view;
       rt.viewAcc = viewState.acc;
-      const wantSrc = spriteUrls.showdownView(speciesId, shiny, viewState.view);
+      const wantSrc = animatedSpriteUrl(speciesId, shiny, viewState.view);
       if (img.getAttribute('src') !== wantSrc) img.setAttribute('src', wantSrc);
+      img.onerror = () => {
+        markShowdownMissing(speciesId, shiny, viewState.view);
+        const fallbackSrc = staticSpriteUrl(speciesId, shiny);
+        if (img.getAttribute('src') !== fallbackSrc) img.setAttribute('src', fallbackSrc);
+      };
       const walker = profile === 'walker';
       const swimmer = profile === 'swimmer';
       const bob = walker || swimmer ? gaitBob(rt.agent) : bobOffset(profile, t);
@@ -298,6 +306,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         if (legs) {
           legs.style.transform = `${bodyTf} translateX(${leg.legsX.toFixed(2)}px) skewX(${leg.skew.toFixed(2)}deg)`;
           if (legs.getAttribute('src') !== wantSrc) legs.setAttribute('src', wantSrc);
+          legs.onerror = () => {
+            const fallbackSrc = staticSpriteUrl(speciesId, shiny);
+            if (legs.getAttribute('src') !== fallbackSrc) legs.setAttribute('src', fallbackSrc);
+          };
         }
         if (shadow) {
           shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
@@ -551,7 +563,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               ref={(el) => {
                 spritesRef.current[i] = el;
               }}
-              src={spriteUrls.showdown(resident.speciesId)}
+              src={animatedSpriteUrl(resident.speciesId, resident.shiny, 'front')}
               alt={speciesName(resident.speciesId)}
               class={`${resident.profile === 'walker' ? 'body-layer ' : ''}${resident.shiny ? 'shiny' : ''}`}
             />
@@ -569,7 +581,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
                 ref={(el) => {
                   legsRef.current[i] = el;
                 }}
-                src={spriteUrls.showdown(resident.speciesId)}
+                src={animatedSpriteUrl(resident.speciesId, resident.shiny, 'front')}
                 alt=""
                 aria-hidden="true"
                 class={`leg-layer ${resident.shiny ? 'shiny' : ''}`}
@@ -594,7 +606,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
                 if (el) visitorSpritesRef.current.set(visitor.id, el);
                 else visitorSpritesRef.current.delete(visitor.id);
               }}
-              src={spriteUrls.showdown(visitor.speciesId)}
+              src={animatedSpriteUrl(visitor.speciesId, visitor.shiny, 'front')}
               alt={speciesName(visitor.speciesId)}
               class={`${visitor.profile === 'walker' ? 'body-layer ' : ''}${visitor.shiny ? 'shiny' : ''}`}
             />
@@ -614,7 +626,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
                   if (el) visitorLegsRef.current.set(visitor.id, el);
                   else visitorLegsRef.current.delete(visitor.id);
                 }}
-                src={spriteUrls.showdown(visitor.speciesId)}
+                src={animatedSpriteUrl(visitor.speciesId, visitor.shiny, 'front')}
                 alt=""
                 aria-hidden="true"
                 class={`leg-layer ${visitor.shiny ? 'shiny' : ''}`}

@@ -2,6 +2,7 @@ import { BERRIES, berryById } from '../data/berries';
 import type { SaveData } from '../save/save';
 import { expForNextLevel, expIntoLevel } from '../systems/exp';
 import { canBuyBall, BALL_PILE_COST } from '../systems/balls';
+import { etaLabel, plotMinutesRemaining } from '../systems/plots';
 import { SPECIES_SEED } from '../data/pokedex';
 import { game } from '../game';
 
@@ -47,11 +48,12 @@ export function Hud({ save }: { save: SaveData }) {
           {readyCount > 0 ? ` · ${readyCount} respawning` : ''}
         </p>
         {save.foragePlots.map((plot) => {
+          const eta = plotMinutesRemaining(plot);
           if (!plot.berry) {
             return (
               <div class="plot" key={plot.slot}>
                 <span class="plot-icon">🌱</span>
-                <span>regrowing…</span>
+                <span>{eta !== null ? `regrowing… ${etaLabel(eta)}` : 'regrowing…'}</span>
               </div>
             );
           }
@@ -62,6 +64,7 @@ export function Hud({ save }: { save: SaveData }) {
             <div class="plot" key={plot.slot}>
               <span class="plot-icon">🫐</span>
               <span>{seed?.name ?? plot.berry}</span>
+              {eta !== null && <span class="plot-eta">{etaLabel(eta)} left</span>}
               <div class="bar grow">
                 <div class="fill" style={{ width: `${pct}%` }} />
               </div>
