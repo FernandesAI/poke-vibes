@@ -5,7 +5,18 @@ export const TRAP_FIRST_DELAY_MAX = 40;
 export const TRAP_DELAY_MIN = 45;
 export const TRAP_DELAY_MAX = 100;
 export const TRAP_STAY_MS = 75_000;
-export const TRAP_ELECTRODE_CHANCE = 0.25;
+
+export interface TrapSpeciesEntry {
+  speciesId: number;
+  weight: number;
+}
+
+export const TRAP_SPECIES: TrapSpeciesEntry[] = [
+  { speciesId: 100, weight: 0.55 },
+  { speciesId: 101, weight: 0.15 },
+  { speciesId: 590, weight: 0.2 },
+  { speciesId: 591, weight: 0.1 },
+];
 
 export function trapDelay(rng: Rng, first = false): number {
   const min = first ? TRAP_FIRST_DELAY_MIN : TRAP_DELAY_MIN;
@@ -14,7 +25,12 @@ export function trapDelay(rng: Rng, first = false): number {
 }
 
 export function pickTrapSpecies(rng: Rng): number {
-  return rng() < TRAP_ELECTRODE_CHANCE ? 101 : 100;
+  let roll = rng();
+  for (const entry of TRAP_SPECIES) {
+    if (roll < entry.weight) return entry.speciesId;
+    roll -= entry.weight;
+  }
+  return 100;
 }
 
 export function trapSpot(zones: SceneZones, rng: Rng): { x: number; y: number } {

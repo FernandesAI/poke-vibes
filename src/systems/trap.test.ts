@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32, SCENE_ZONES, type Rng } from './locomotion';
-import { pickTrapSpecies, trapDelay, trapSpot, TRAP_ELECTRODE_CHANCE, TRAP_STAY_MS } from './trap';
+import { pickTrapSpecies, trapDelay, trapSpot, TRAP_SPECIES, TRAP_STAY_MS } from './trap';
 
 function stub(value: number): Rng {
   return () => value;
@@ -19,9 +19,16 @@ describe('trapDelay', () => {
 });
 
 describe('pickTrapSpecies', () => {
-  it('mostly hides a Voltorb, sometimes an Electrode', () => {
-    expect(pickTrapSpecies(stub(TRAP_ELECTRODE_CHANCE + 0.01))).toBe(100);
-    expect(pickTrapSpecies(stub(TRAP_ELECTRODE_CHANCE - 0.01))).toBe(101);
+  it('draws from the weighted mimic pool', () => {
+    expect(pickTrapSpecies(stub(0.54))).toBe(100);
+    expect(pickTrapSpecies(stub(0.56))).toBe(101);
+    expect(pickTrapSpecies(stub(0.71))).toBe(590);
+    expect(pickTrapSpecies(stub(0.91))).toBe(591);
+  });
+
+  it('falls back to Voltorb past the pool and keeps the weights bounded', () => {
+    expect(pickTrapSpecies(stub(1.5))).toBe(100);
+    expect(TRAP_SPECIES.reduce((sum, e) => sum + e.weight, 0)).toBeCloseTo(1);
   });
 });
 
