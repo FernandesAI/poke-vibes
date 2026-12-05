@@ -10,6 +10,8 @@ import {
   lungeClass,
   PROJECTILE_DURATION_MS,
   projectileFx,
+  recoilClass,
+  RECOIL_DURATION_MS,
   shakeClass,
   skyGradient,
   skyPalette,
@@ -78,7 +80,7 @@ function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant
   );
 }
 
-function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null }) {
+function BattleSprite({ combatant, ally, resting, stageWidth, lunge, recoil }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null; recoil?: string | null }) {
   const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
   const profile = locomotionOf(combatant.speciesId);
   const view = ally ? 'back' : 'front';
@@ -109,7 +111,7 @@ function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combata
       img
     );
   return (
-    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'} ${lunge ?? ''}`} style={plate}>
+    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'} ${lunge ?? ''} ${recoil ?? ''}`} style={plate}>
       {body}
       <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
@@ -122,6 +124,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const [zoomed, setZoomed] = useState(false);
   const [fx, setFx] = useState<FloatingFx | null>(null);
   const [lunge, setLunge] = useState<{ cls: string; id: number } | null>(null);
+  const [recoil, setRecoil] = useState<{ cls: string; side: 'foe' | 'ally'; id: number } | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState(448);
 
@@ -172,7 +175,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           next = { ...effect, side: 'ally', id: Date.now(), moveType: byWild && attack ? attack.moveType : battle.wild.types[0] ?? 'normal', projectile: byWild };
         }
       }
-      if (next) setFx(next);
+      if (next) {
+        setFx(next);
+        const cls = recoilClass(next.magnitude, next.kind === 'crit');
+        if (cls) setRecoil({ cls, side: next.side, id: next.id });
+      }
     } else {
       prevHp.current = { wild: battle.wild.hp, player: battle.player.hp };
     }
@@ -190,6 +197,12 @@ export function BattleModal({ battle }: { battle: BattleState }) {
     const id = window.setTimeout(() => setLunge(null), LUNGE_DURATION_MS);
     return () => window.clearTimeout(id);
   }, [lunge]);
+
+  useEffect(() => {
+    if (!recoil) return;
+    const id = window.setTimeout(() => setRecoil(null), RECOIL_DURATION_MS);
+    return () => window.clearTimeout(id);
+  }, [recoil]);
 
   useEffect(() => {
     if (!auto || battle.over || intro) return;
@@ -247,8 +260,8 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <span class="letterbox letterbox-top" aria-hidden="true" />
           <span class="letterbox letterbox-bottom" aria-hidden="true" />
           <span class={`camera-inner ${zoomed ? 'camera-in' : 'camera-out'}`}>
-            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-foe' ? lunge.cls : null} />
-            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-ally' ? lunge.cls : null} />
+            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-foe' ? lunge.cls : null} recoil={recoil?.side === 'foe' ? recoil.cls : null} />
+            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-ally' ? lunge.cls : null} recoil={recoil?.side === 'ally' ? recoil.cls : null} />
           </span>
           <BattleInfo combatant={battle.wild} ally={false} infoWidth={battleInfoWidth(stageWidth)} />
           <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />

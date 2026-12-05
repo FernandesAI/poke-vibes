@@ -1168,6 +1168,26 @@ button:hover {
   100% { transform: translate(0, 0); }
 }
 
+.battle-plate.recoil-soft img {
+  animation: recoil-soft 0.38s ease-out;
+}
+
+.battle-plate.recoil-hard img {
+  animation: recoil-hard 0.38s ease-out;
+}
+
+@keyframes recoil-soft {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  30% { transform: translate(0, 5px) scale(0.96); }
+  60% { transform: translate(0, -2px) scale(1.01); }
+}
+
+@keyframes recoil-hard {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  25% { transform: translate(0, 8px) scale(0.93); }
+  55% { transform: translate(0, -4px) scale(1.03); }
+}
+
 .battle-plate img {
   position: relative;
   z-index: 1;
