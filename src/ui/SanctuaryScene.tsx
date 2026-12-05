@@ -38,6 +38,8 @@ import {
   VISITOR_MAX,
 } from '../systems/visitors';
 import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
+import { activeDuo } from '../systems/hunt';
+import { HuntDock } from './HuntDock';
 
 interface ResidentView {
   speciesId: number;
@@ -104,10 +106,23 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const nextTrapAtRef = useRef(0);
   const trapRef = useRef<TrapView | null>(null);
   const [trap, setTrap] = useState<TrapView | null>(null);
+  const trainerRef = useRef<HTMLDivElement | null>(null);
+  const trainerStateRef = useRef({ x: 50, y: 64, tx: 50, ty: 64, facing: 1, moving: false });
+  const followerRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const followerStateRef = useRef([
+    { x: 46, y: 66, facing: 1 },
+    { x: 54, y: 66, facing: 1 },
+  ]);
   const trapPressureRef = useRef(0);
   useEffect(() => {
     trapPressureRef.current = trapPressure(save.dex.caught.length);
   }, [save.dex.caught.length]);
+
+  const huntDuo = activeDuo(save)
+    .map((index) => save.residents[index])
+    .filter((r): r is NonNullable<typeof r> => Boolean(r));
+  const huntDuoRef = useRef(huntDuo);
+  huntDuoRef.current = huntDuo;
 
   const residents: ResidentView[] = save.residents.map((r) => ({
     speciesId: r.speciesId,
@@ -155,6 +170,21 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       applyZoom();
     };
     container.addEventListener('wheel', onWheel, { passive: false });
+
+    const onSceneClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest('button, .hunt-dock, .mood-bubble, .visitor-tag, .type-badge')) return;
+      const rect = container.getBoundingClientRect();
+      const zoom = zoomRef.current;
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const wx = (e.clientX - cx) / zoom + rect.width / 2;
+      const wy = (e.clientY - cy) / zoom + rect.height / 2;
+      const st = trainerStateRef.current;
+      st.tx = Math.min(SCENE_ZONES.maxX, Math.max(SCENE_ZONES.minX + 2, (wx / rect.width) * 100));
+      st.ty = Math.min(SCENE_ZONES.groundMaxY, Math.max(SCENE_ZONES.groundMinY, (wy / rect.height) * 100));
+    };
+    container.addEventListener('click', onSceneClick);
 
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     const residentsRt: AgentVisual[] = residents.map((r) => ({
@@ -454,6 +484,50 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         );
         wrapper.classList.toggle('leaving', rt.leaving && visitor.profile !== 'walker');
       }
+      const st = trainerStateRef.current;
+      const dxT = st.tx - st.x;
+      const dyT = st.ty - st.y;
+      const distT = Math.hypot(dxT, dyT);
+      st.moving = distT > 0.4;
+      if (st.moving) {
+        const speed = Math.min(distT, 9 * dt);
+        st.x += (dxT / distT) * speed;
+        st.y += (dyT / distT) * speed;
+        if (Math.abs(dxT) > 0.15) st.facing = dxT > 0 ? 1 : -1;
+      }
+      const trainerEl = trainerRef.current;
+      if (trainerEl) {
+        const tpx = Math.round((st.x / 100) * width);
+        const tpy = Math.round((st.y / 100) * height);
+        trainerEl.style.transform = `translate(${tpx}px, ${tpy}px) scaleX(${st.facing})`;
+        trainerEl.classList.toggle('moving', st.moving);
+      }
+      const duoNow = huntDuoRef.current;
+      followerStateRef.current.forEach((f, i) => {
+        const el = followerRefs.current[i];
+        const member = duoNow[i];
+        if (!member || !el) {
+          if (el) el.style.display = 'none';
+          return;
+        }
+        el.style.display = '';
+        const targetX = st.x + (i === 0 ? -6.5 : 6.5);
+        const targetY = st.y + 1.5;
+        const ddx = targetX - f.x;
+        const ddy = targetY - f.y;
+        const dist = Math.hypot(ddx, ddy);
+        let moved = 0;
+        if (dist > 0.05) {
+          moved = Math.min(dist, (dist > 12 ? 15 : 8.5) * dt);
+          f.x += (ddx / dist) * moved;
+          f.y += (ddy / dist) * moved;
+          if (Math.abs(ddx) > 0.15) f.facing = ddx > 0 ? 1 : -1;
+        }
+        const fpx = Math.round((f.x / 100) * width);
+        const fpy = Math.round((f.y / 100) * height);
+        el.style.transform = `translate(${fpx}px, ${fpy}px) scaleX(${f.facing})`;
+        el.classList.toggle('moving', moved > 0.04);
+      });
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -462,6 +536,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', measure);
       container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('click', onSceneClick);
     };
   }, [residentKey, residents.length]);
 
@@ -659,7 +734,37 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             </span>
           </div>
         ))}
+        <div class="trainer" ref={trainerRef} aria-hidden="true">
+          <span class="trainer-shadow" />
+          <span class="trainer-avatar">
+            <span class="trainer-cap" />
+            <span class="trainer-face" />
+            <span class="trainer-body" />
+          </span>
+        </div>
+        {huntDuo.map((member, i) => (
+          <div
+            class={`hunt-follower profile-${locomotionOf(member.speciesId)}`}
+            key={`hunt-${member.speciesId}-${i}`}
+            ref={(el) => {
+              followerRefs.current[i] = el;
+            }}
+          >
+            <span class="foot-shadow" aria-hidden="true" />
+            <img
+              src={animatedSpriteUrl(member.speciesId, member.shiny, 'front')}
+              onError={(e) => {
+                const el = e.target as HTMLImageElement;
+                const fallbackSrc = staticSpriteUrl(member.speciesId, member.shiny);
+                if (el.src !== fallbackSrc) el.src = fallbackSrc;
+              }}
+              alt={speciesName(member.speciesId)}
+              class={`${member.profile === 'walker' ? 'body-layer ' : ''}${member.shiny ? 'shiny' : ''}`}
+            />
+          </div>
+        ))}
       </div>
+      <HuntDock save={save} />
       <span class="zoom-badge" ref={zoomBadgeRef} aria-hidden="true">
         ×1.0
       </span>
