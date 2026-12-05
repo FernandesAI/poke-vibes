@@ -535,6 +535,44 @@ button:hover {
   pointer-events: none;
 }
 
+.dex-tier {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  padding: 1px 5px;
+  border-radius: 7px;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.dex-tier.tier-legendary {
+  background: linear-gradient(135deg, #f7d354, #d9a418);
+  border: 1px solid #a97d0c;
+  color: #3d2c00;
+}
+
+.dex-tier.tier-mythical {
+  background: linear-gradient(135deg, #e8b6f0, #b062c9);
+  border: 1px solid #7c3d92;
+  color: #2e0b3a;
+}
+
+.dex-tier.tier-ultra-beast {
+  background: linear-gradient(135deg, #8be3d9, #2fa8a0);
+  border: 1px solid #1c6f6a;
+  color: #042e2b;
+}
+
+.dex-tier.tier-paradox {
+  background: linear-gradient(135deg, #9db2f5, #5a72d4);
+  border: 1px solid #3a4b9e;
+  color: #0d1440;
+}
+
 .dex-cell img {
   width: 56px;
   height: 56px;

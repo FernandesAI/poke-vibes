@@ -1,4 +1,4 @@
-import { LEGENDARY_IDS, isLegendaryQuality } from '../data/legendaries';
+import { LEGENDARY_QUALITY_IDS, isLegendaryQuality } from '../data/legendaries';
 import { SPECIES_SEED } from '../data/pokedex';
 import type { Rng } from './locomotion';
 import { rollShiny } from './shiny';
@@ -37,8 +37,8 @@ export interface LegendaryEncounter {
 }
 
 export function pickLegendaryEncounter(rng: Rng, leadLevel: number): LegendaryEncounter {
-  const pool = LEGENDARY_IDS.filter((id) => Boolean(SPECIES_SEED[id]));
-  const source = pool.length > 0 ? pool : LEGENDARY_IDS;
+  const pool = LEGENDARY_QUALITY_IDS.filter((id) => Boolean(SPECIES_SEED[id]));
+  const source = pool.length > 0 ? pool : LEGENDARY_QUALITY_IDS;
   const index = Math.floor(rng() * source.length);
   const speciesId = source[index] ?? 151;
   const level = Math.max(15, Math.min(60, Math.floor(leadLevel + 4 + rng() * 3)));
