@@ -54,6 +54,7 @@ export interface SaveData {
   party: number[];
   huntDuos: number[][];
   activeDuoSlot: number;
+  huntPityMinutes: number;
   dex: {
     seen: number[];
     caught: number[];
@@ -93,6 +94,7 @@ export function createNewSave(now: number = Date.now()): SaveData {
     party: [],
     huntDuos: [[], [], [], [], [], []],
     activeDuoSlot: 0,
+    huntPityMinutes: 0,
     dex: {
       seen: [],
       caught: [],
@@ -270,6 +272,9 @@ export function migrate(raw: unknown): SaveData {
     party: sanitizeParty(r.party, residentsCount(r.residents)),
     huntDuos: sanitizeHuntDuos(r.huntDuos, residentsCount(r.residents)),
     activeDuoSlot: sanitizeActiveDuoSlot(r.activeDuoSlot),
+    huntPityMinutes: isFiniteNumber(r.huntPityMinutes)
+      ? Math.max(0, Math.min(60, Math.floor(r.huntPityMinutes)))
+      : 0,
     dex: {
       seen: sanitizeIdList(dex.seen),
       caught: sanitizeIdList(dex.caught),

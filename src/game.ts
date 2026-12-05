@@ -41,6 +41,7 @@ import type { Rng } from './systems/locomotion';
 import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
 import { activateHuntDuo, setHuntDuo } from './systems/hunt';
+import { advanceHuntPity, isLegendaryQuality, pickLegendaryEncounter, pityDue } from './systems/pity';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
 export const pokeApi = new PokeApiClient({ cache: new IdbPokeApiCache() });
@@ -275,14 +276,43 @@ class GameController {
     this.startBattle(wild, leadIndex);
   }
 
-  startWildEncounter(speciesId: number, level: number, shiny: boolean): boolean {
+  startWildEncounter(speciesId: number, level: number, shiny: boolean, guaranteedCapture = false): boolean {
     const save = saveManager.current;
     if (!save || save.residents.length === 0 || this.snapshot.battle) return false;
     const leadIndex = this.leadResidentIndex();
     const lead = leadIndex >= 0 ? save.residents[leadIndex] : null;
     if (!lead) return false;
-    this.startBattle(makeCombatant(speciesId, level, shiny), leadIndex);
+    const wild = makeCombatant(speciesId, level, shiny);
+    if (guaranteedCapture) wild.guaranteedCapture = true;
+    this.startBattle(wild, leadIndex);
     return true;
+  }
+
+  addHuntPityMinutes(minutes: number): void {
+    saveManager.update((s) => {
+      s.huntPityMinutes = advanceHuntPity(s, minutes).huntPityMinutes;
+    });
+    this.setSave();
+    this.emit();
+  }
+
+  pityReady(): boolean {
+    const save = saveManager.current;
+    return Boolean(save && pityDue(save));
+  }
+
+  rollPityEncounter(leadLevel: number): { speciesId: number; level: number; shiny: boolean; guaranteed: true } {
+    return pickLegendaryEncounter(battleRng(Date.now() >>> 0), leadLevel);
+  }
+
+  devGrantPity(): void {
+    if (!DEV_MODE) return;
+    saveManager.update((s) => {
+      s.huntPityMinutes = 60;
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
   }
 
   battleAction(action: BattleAction): void {
@@ -340,6 +370,9 @@ class GameController {
         s.dex.caught = Array.from(new Set([...s.dex.caught, state.wild.speciesId]));
         if (state.wild.shiny) {
           s.dex.shiny = Array.from(new Set([...s.dex.shiny, state.wild.speciesId]));
+        }
+        if (isLegendaryQuality(state.wild.speciesId)) {
+          s.huntPityMinutes = 0;
         }
       } else if (state.outcome === 'lost') {
         lead.happiness = Math.max(0, lead.happiness - 3);
