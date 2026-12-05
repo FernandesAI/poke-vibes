@@ -5,6 +5,8 @@ import {
   NAP_BIAS_MAX,
   NAP_BIAS_MIN,
   STRIDE_SCALE_MAX,
+  SIT_BIAS_MAX,
+  SIT_BIAS_MIN,
   STRIDE_SCALE_MIN,
   TEMPO_MAX,
   TEMPO_MIN,
@@ -27,6 +29,8 @@ describe('movementPersonality', () => {
       expect(p.napBias).toBeLessThanOrEqual(NAP_BIAS_MAX);
       expect(p.lookExtra).toBeGreaterThanOrEqual(0);
       expect(p.lookExtra).toBeLessThanOrEqual(LOOK_EXTRA_MAX);
+      expect(p.sitBias).toBeGreaterThanOrEqual(SIT_BIAS_MIN);
+      expect(p.sitBias).toBeLessThanOrEqual(SIT_BIAS_MAX);
     }
   });
 
