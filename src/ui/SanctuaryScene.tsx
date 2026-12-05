@@ -45,7 +45,7 @@ import {
   type BattleCombatant,
 } from '../systems/battle';
 import { activeDuo, huntRoute } from '../systems/hunt';
-import { habitatById, habitatUnlocked, pickEncounter } from '../systems/habitats';
+import { habitatAnchor, habitatById, habitatUnlocked, pickEncounter } from '../systems/habitats';
 import { pickLegendaryEncounter, pityDue } from '../systems/pity';
 import { canonClassificationLabel } from '../data/legendaries';
 import { HuntDock } from './HuntDock';
@@ -145,6 +145,47 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   useEffect(() => {
     trapPressureRef.current = trapPressure(save.dex.caught.length);
   }, [save.dex.caught.length]);
+
+  const routeRef = useRef(huntRoute(save));
+  useEffect(() => {
+    const next = huntRoute(save);
+    if (routeRef.current === next) return;
+    routeRef.current = next;
+    const content = contentRef.current;
+    const width = content?.offsetWidth ?? 0;
+    const height = content?.offsetHeight ?? 0;
+    const st = trainerStateRef.current;
+    if (content) {
+      spawnDust(
+        content,
+        Math.round((st.x / 100) * width),
+        Math.round((st.y / 100) * height),
+        0,
+        true,
+      );
+    }
+    const anchor = habitatAnchor(next);
+    st.x = anchor.x;
+    st.y = anchor.y;
+    st.tx = anchor.x;
+    st.ty = anchor.y;
+    st.moving = false;
+    followerStateRef.current.forEach((f, i) => {
+      f.x = anchor.x + (i === 0 ? -3.5 : 3.5);
+      f.y = anchor.y + 2;
+    });
+    engagementRef.current = null;
+    setEngagement(null);
+    if (content) {
+      spawnDust(
+        content,
+        Math.round((anchor.x / 100) * width),
+        Math.round((anchor.y / 100) * height),
+        0,
+        true,
+      );
+    }
+  }, [save.huntRoute]);
 
   const huntDuo = activeDuo(save)
     .map((index) => save.residents[index])
@@ -768,7 +809,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             flashClass(followerRefs.current[slot] ?? null, 'lunge', 320);
             flashClass(visitorWrappersRef.current.get(eng.wildId) ?? null, 'hit-flash', 320);
             if (rng() < 0.4) {
-              flashClass(followerRefs.current[Math.floor(rng() * duoNow.length)] ?? null, 'recoil', 320);
+              flashClass(
+                followerRefs.current[Math.floor(rng() * duoNow.length)] ?? null,
+                'recoil',
+                320,
+              );
             }
             if (eng.combatant.hp <= 0) {
               eng.phase = 'rest';
