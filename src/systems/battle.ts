@@ -115,9 +115,16 @@ export interface BattleState {
   lastAttack: LastAttack | null;
 }
 
-export type BattleAction = { kind: 'move'; index: number } | { kind: 'ball' } | { kind: 'run' } | { kind: 'switch'; index: number };
+export type BattleAction =
+  | { kind: 'move'; index: number }
+  | { kind: 'ball' }
+  | { kind: 'run' }
+  | { kind: 'switch'; index: number };
 
-export const BASE_STATS: Record<number, { hp: number; attack: number; defense: number; speed: number }> = {
+export const BASE_STATS: Record<
+  number,
+  { hp: number; attack: number; defense: number; speed: number }
+> = {
   ...KANTO_BASE_STATS,
   ...JOHTO_BASE_STATS,
   ...HOENN_BASE_STATS,
@@ -162,14 +169,49 @@ export const BASE_STATS: Record<number, { hp: number; attack: number; defense: n
 
 const TYPE_MOVES: Record<string, BattleMove> = {
   grass: { id: 'vine-whip', name: 'Vine Whip', power: 45, type: 'grass', accuracy: 100 },
-  fire: { id: 'ember', name: 'Ember', power: 40, type: 'fire', statusInflict: 'burn', accuracy: 100 },
+  fire: {
+    id: 'ember',
+    name: 'Ember',
+    power: 40,
+    type: 'fire',
+    statusInflict: 'burn',
+    accuracy: 100,
+  },
   water: { id: 'water-gun', name: 'Water Gun', power: 40, type: 'water', accuracy: 100 },
-  electric: { id: 'thundershock', name: 'Thunder Shock', power: 40, type: 'electric', statusInflict: 'paralysis', accuracy: 100 },
-  poison: { id: 'acid', name: 'Acid', power: 40, type: 'poison', statusInflict: 'poison', accuracy: 100 },
+  electric: {
+    id: 'thundershock',
+    name: 'Thunder Shock',
+    power: 40,
+    type: 'electric',
+    statusInflict: 'paralysis',
+    accuracy: 100,
+  },
+  poison: {
+    id: 'acid',
+    name: 'Acid',
+    power: 40,
+    type: 'poison',
+    statusInflict: 'poison',
+    accuracy: 100,
+  },
   flying: { id: 'gust', name: 'Gust', power: 40, type: 'flying', accuracy: 100 },
   fighting: { id: 'karate-chop', name: 'Karate Chop', power: 50, type: 'fighting', highCrit: true },
-  ground: { id: 'mud-slap', name: 'Mud-Slap', power: 20, type: 'ground', accuracy: 100, targetStages: { accuracy: -1 } },
-  normal: { id: 'quick-attack', name: 'Quick Attack', power: 40, type: 'normal', priority: 1, accuracy: 100 },
+  ground: {
+    id: 'mud-slap',
+    name: 'Mud-Slap',
+    power: 20,
+    type: 'ground',
+    accuracy: 100,
+    targetStages: { accuracy: -1 },
+  },
+  normal: {
+    id: 'quick-attack',
+    name: 'Quick Attack',
+    power: 40,
+    type: 'normal',
+    priority: 1,
+    accuracy: 100,
+  },
   ice: { id: 'powder-snow', name: 'Powder Snow', power: 40, type: 'ice', accuracy: 100 },
   psychic: { id: 'confusion', name: 'Confusion', power: 50, type: 'psychic', accuracy: 100 },
   bug: { id: 'fury-cutter', name: 'Fury Cutter', power: 40, type: 'bug', accuracy: 100 },
@@ -181,21 +223,80 @@ const TYPE_MOVES: Record<string, BattleMove> = {
   fairy: { id: 'fairy-wind', name: 'Fairy Wind', power: 40, type: 'fairy', accuracy: 100 },
 };
 
-const TACKLE: BattleMove = { id: 'tackle', name: 'Tackle', power: 40, type: 'normal', accuracy: 100 };
+const TACKLE: BattleMove = {
+  id: 'tackle',
+  name: 'Tackle',
+  power: 40,
+  type: 'normal',
+  accuracy: 100,
+};
 
 const EFFECTIVENESS: Record<PokemonType, Partial<Record<PokemonType, number>>> = {
   normal: { rock: 0.5, ghost: 0 },
-  fire: { grass: 2, ice: 2, bug: 2, water: 0.5, fire: 0.5, rock: 0.5, dragon: 0.5, steel: 2, fairy: 0.5 },
+  fire: {
+    grass: 2,
+    ice: 2,
+    bug: 2,
+    water: 0.5,
+    fire: 0.5,
+    rock: 0.5,
+    dragon: 0.5,
+    steel: 2,
+    fairy: 0.5,
+  },
   water: { fire: 2, ground: 2, rock: 2, water: 0.5, grass: 0.5, dragon: 0.5 },
-  grass: { water: 2, ground: 2, rock: 2, fire: 0.5, grass: 0.5, poison: 0.5, flying: 0.5, bug: 0.5, dragon: 0.5 },
+  grass: {
+    water: 2,
+    ground: 2,
+    rock: 2,
+    fire: 0.5,
+    grass: 0.5,
+    poison: 0.5,
+    flying: 0.5,
+    bug: 0.5,
+    dragon: 0.5,
+  },
   electric: { water: 2, flying: 2, grass: 0.5, electric: 0.5, ground: 0, dragon: 0.5 },
-  ice: { grass: 2, ground: 2, flying: 2, dragon: 2, fire: 0.5, water: 0.5, ice: 0.5, rock: 0.5, steel: 0.5 },
-  fighting: { normal: 2, rock: 2, ice: 2, poison: 0.5, flying: 0.5, psychic: 0.5, bug: 0.5, ghost: 0, dark: 2, steel: 2, fairy: 0.5 },
+  ice: {
+    grass: 2,
+    ground: 2,
+    flying: 2,
+    dragon: 2,
+    fire: 0.5,
+    water: 0.5,
+    ice: 0.5,
+    rock: 0.5,
+    steel: 0.5,
+  },
+  fighting: {
+    normal: 2,
+    rock: 2,
+    ice: 2,
+    poison: 0.5,
+    flying: 0.5,
+    psychic: 0.5,
+    bug: 0.5,
+    ghost: 0,
+    dark: 2,
+    steel: 2,
+    fairy: 0.5,
+  },
   poison: { grass: 2, poison: 0.5, ground: 0.5, rock: 0.5, ghost: 0.5, fairy: 2 },
   ground: { fire: 2, electric: 2, rock: 2, poison: 2, grass: 0.5, bug: 0.5, flying: 0, steel: 2 },
   flying: { grass: 2, fighting: 2, bug: 2, electric: 0.5, rock: 0.5 },
   psychic: { fighting: 2, poison: 2, psychic: 0.5, dark: 0.5 },
-  bug: { grass: 2, psychic: 2, fire: 0.5, fighting: 0.5, poison: 0.5, flying: 0.5, ghost: 0.5, dark: 2, fairy: 0.5, steel: 0.5 },
+  bug: {
+    grass: 2,
+    psychic: 2,
+    fire: 0.5,
+    fighting: 0.5,
+    poison: 0.5,
+    flying: 0.5,
+    ghost: 0.5,
+    dark: 2,
+    fairy: 0.5,
+    steel: 0.5,
+  },
   rock: { fire: 2, ice: 2, flying: 2, bug: 2, fighting: 0.5, ground: 0.5, steel: 0.5 },
   ghost: { ghost: 2, psychic: 2, normal: 0, dark: 0.5 },
   dragon: { dragon: 2, fairy: 0 },
@@ -224,7 +325,7 @@ export function moveEffectiveness(moveType: PokemonType, defenderTypes: PokemonT
 }
 
 function effectivenessLabel(eff: number): string | null {
-  if (eff === 0) return "It has no effect\u2026";
+  if (eff === 0) return 'It has no effect\u2026';
   if (eff >= 2) return "It's super effective!";
   if (eff <= 0.5) return "It's not very effective\u2026";
   return null;
@@ -236,7 +337,10 @@ export function effectiveSpeed(combatant: BattleCombatant): number {
 }
 
 export function effectiveAttack(combatant: BattleCombatant): number {
-  const staged = Math.max(1, Math.floor(combatant.attack * statStageMultiplier(combatant.stages.attack)));
+  const staged = Math.max(
+    1,
+    Math.floor(combatant.attack * statStageMultiplier(combatant.stages.attack)),
+  );
   return combatant.status === 'burn' ? Math.max(1, Math.floor(staged / 2)) : staged;
 }
 
@@ -244,9 +348,18 @@ export function effectiveDefense(combatant: BattleCombatant): number {
   return Math.max(1, Math.floor(combatant.defense * statStageMultiplier(combatant.stages.defense)));
 }
 
-export function hitChance(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove): number | null {
+export function hitChance(
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  move: BattleMove,
+): number | null {
   if (move.accuracy === undefined) return null;
-  return Math.min(1, (move.accuracy / 100) * accuracyStageMultiplier(attacker.stages.accuracy) * evasionStageMultiplier(defender.stages.evasion));
+  return Math.min(
+    1,
+    (move.accuracy / 100) *
+      accuracyStageMultiplier(attacker.stages.accuracy) *
+      evasionStageMultiplier(defender.stages.evasion),
+  );
 }
 
 export function canReceiveStatus(combatant: BattleCombatant, status: BattleStatus): boolean {
@@ -274,10 +387,17 @@ function movesFor(types: PokemonType[]): BattleMove[] {
   return moves;
 }
 
-export function makeCombatant(speciesId: number, level: number, shiny = false, nickname: string | null = null): BattleCombatant {
+export function makeCombatant(
+  speciesId: number,
+  level: number,
+  shiny = false,
+  nickname: string | null = null,
+): BattleCombatant {
   const seed: SpeciesSeed | undefined = SPECIES_SEED[speciesId];
   const stats = BASE_STATS[speciesId] ?? { hp: 50, attack: 50, defense: 50, speed: 50 };
-  const types = ((seed?.types ?? ['normal']) as PokemonType[]).filter((t) => t in TYPE_MOVES || t === 'normal');
+  const types = ((seed?.types ?? ['normal']) as PokemonType[]).filter(
+    (t) => t in TYPE_MOVES || t === 'normal',
+  );
   return {
     speciesId,
     name: nickname ?? seed?.name ?? `#${speciesId}`,
@@ -333,14 +453,36 @@ function pushLog(state: BattleState, line: string): void {
   if (state.log.length > 40) state.log.shift();
 }
 
-function computeDamage(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng): { damage: number; eff: number; crit: boolean } {
+function computeDamage(
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  move: BattleMove,
+  rng: Rng,
+): { damage: number; eff: number; crit: boolean } {
   const eff = moveEffectiveness(move.type, defender.types);
   const stab = attacker.types.includes(move.type) ? STAB_MULTIPLIER : 1;
   const crit = rng() < (move.highCrit ? HIGH_CRIT_CHANCE : CRIT_CHANCE);
   const random = 0.85 + 0.15 * rng();
-  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker)) / Math.max(1, effectiveDefense(defender)) / 50) + 2;
+  const base =
+    Math.floor(
+      Math.floor(
+        Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker),
+      ) /
+        Math.max(1, effectiveDefense(defender)) /
+        50,
+    ) + 2;
   const total = Math.floor(base * eff * stab * random * (crit ? CRIT_MULTIPLIER : 1));
   return { damage: Math.max(1, total), eff, crit };
+}
+
+export function strikeDamage(
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  rng: Rng,
+): number {
+  const move = attacker.moves[Math.floor(rng() * attacker.moves.length)];
+  if (!move) return Math.max(1, Math.round(effectiveAttack(attacker) / 8));
+  return computeDamage(attacker, defender, move, rng).damage;
 }
 
 function statusMessage(target: BattleCombatant, status: BattleStatus, wild: boolean): string {
@@ -357,7 +499,12 @@ function stageChangeLabel(key: string, delta: number): string | null {
   return delta < 0 ? `${key} fell` : `${key} rose`;
 }
 
-function applyTargetStages(state: BattleState, defender: BattleCombatant, move: BattleMove, defenderIsWild: boolean): void {
+function applyTargetStages(
+  state: BattleState,
+  defender: BattleCombatant,
+  move: BattleMove,
+  defenderIsWild: boolean,
+): void {
   const changes = move.targetStages;
   if (!changes) return;
   for (const [key, delta] of Object.entries(changes) as Array<[keyof StatStages, number]>) {
@@ -373,7 +520,15 @@ function applyTargetStages(state: BattleState, defender: BattleCombatant, move: 
   }
 }
 
-function applyMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
+function applyMove(
+  state: BattleState,
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  move: BattleMove,
+  rng: Rng,
+  label: string,
+  defenderIsWild: boolean,
+): void {
   pushLog(state, `${label} used ${move.name}!`);
   const chance = hitChance(attacker, defender, move);
   if (chance !== null && rng() >= chance) {
@@ -383,18 +538,35 @@ function applyMove(state: BattleState, attacker: BattleCombatant, defender: Batt
   const { damage, eff, crit } = computeDamage(attacker, defender, move, rng);
   defender.hp = Math.max(0, defender.hp - damage);
   state.attackSeq += 1;
-  state.lastAttack = { by: defenderIsWild ? 'player' : 'wild', moveType: move.type, seq: state.attackSeq };
+  state.lastAttack = {
+    by: defenderIsWild ? 'player' : 'wild',
+    moveType: move.type,
+    seq: state.attackSeq,
+  };
   if (crit) pushLog(state, 'A critical hit!');
   const line = effectivenessLabel(eff);
   if (line) pushLog(state, line);
-  if (defender.hp > 0 && move.statusInflict && rng() < STATUS_CHANCE && canReceiveStatus(defender, move.statusInflict)) {
+  if (
+    defender.hp > 0 &&
+    move.statusInflict &&
+    rng() < STATUS_CHANCE &&
+    canReceiveStatus(defender, move.statusInflict)
+  ) {
     defender.status = move.statusInflict;
     pushLog(state, statusMessage(defender, move.statusInflict, defenderIsWild));
   }
   if (defender.hp > 0) applyTargetStages(state, defender, move, defenderIsWild);
 }
 
-function actWithMove(state: BattleState, attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove, rng: Rng, label: string, defenderIsWild: boolean): void {
+function actWithMove(
+  state: BattleState,
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  move: BattleMove,
+  rng: Rng,
+  label: string,
+  defenderIsWild: boolean,
+): void {
   if (attacker.status === 'paralysis' && rng() < FULL_PARALYSIS_CHANCE) {
     pushLog(state, `${label} is paralyzed! It can't move!`);
     return;
@@ -422,7 +594,12 @@ function tickStatuses(state: BattleState): void {
   if (state.over) return;
   if (state.wild.status && state.wild.hp > 0) {
     state.wild.hp = Math.max(0, state.wild.hp - statusTickDamage(state.wild));
-    pushLog(state, state.wild.status === 'poison' ? `The wild ${state.wild.name} is hurt by poison!` : `The wild ${state.wild.name} is hurt by its burn!`);
+    pushLog(
+      state,
+      state.wild.status === 'poison'
+        ? `The wild ${state.wild.name} is hurt by poison!`
+        : `The wild ${state.wild.name} is hurt by its burn!`,
+    );
     if (state.wild.hp <= 0) {
       faintWild(state);
       return;
@@ -430,7 +607,12 @@ function tickStatuses(state: BattleState): void {
   }
   if (state.player.status && state.player.hp > 0) {
     state.player.hp = Math.max(0, state.player.hp - statusTickDamage(state.player));
-    pushLog(state, state.player.status === 'poison' ? `${state.player.name} is hurt by poison!` : `${state.player.name} is hurt by its burn!`);
+    pushLog(
+      state,
+      state.player.status === 'poison'
+        ? `${state.player.name} is hurt by poison!`
+        : `${state.player.name} is hurt by its burn!`,
+    );
     if (state.player.hp <= 0) faintPlayer(state);
   }
 }
@@ -441,7 +623,13 @@ function pickWildMove(state: BattleState, rng: Rng): BattleMove | undefined {
   return moves[Math.floor(rng() * moves.length)] ?? moves[0];
 }
 
-function playerFirst(player: BattleCombatant, playerMove: BattleMove, wild: BattleCombatant, wildMove: BattleMove, rng: Rng): boolean {
+function playerFirst(
+  player: BattleCombatant,
+  playerMove: BattleMove,
+  wild: BattleCombatant,
+  wildMove: BattleMove,
+  rng: Rng,
+): boolean {
   const playerPriority = playerMove.priority ?? 0;
   const wildPriority = wildMove.priority ?? 0;
   if (playerPriority !== wildPriority) return playerPriority > wildPriority;
@@ -460,7 +648,12 @@ export function switchActive(state: BattleState, incoming: BattleCombatant, rng:
   return wildTurn(next, rng);
 }
 
-export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, hasBalls: boolean): BattleState {
+export function playerTurn(
+  state: BattleState,
+  action: BattleAction,
+  rng: Rng,
+  hasBalls: boolean,
+): BattleState {
   const next = clone(state);
   if (next.over) return next;
   if (action.kind === 'switch') return next;
@@ -502,7 +695,9 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
       return next;
     }
     const playerGoesFirst = playerFirst(next.player, move, next.wild, wildMove, rng);
-    const sequence: Array<'player' | 'wild'> = playerGoesFirst ? ['player', 'wild'] : ['wild', 'player'];
+    const sequence: Array<'player' | 'wild'> = playerGoesFirst
+      ? ['player', 'wild']
+      : ['wild', 'player'];
     for (const side of sequence) {
       if (side === 'player') {
         if (next.wild.hp <= 0) break;
@@ -545,7 +740,10 @@ export function playerTurn(state: BattleState, action: BattleAction, rng: Rng, h
     }
     pushLog(next, `Oh no! ${next.wild.name} broke free!`);
   } else {
-    const runChance = Math.min(0.9, Math.max(0.25, 0.4 + (effectiveSpeed(next.player) - next.wild.speed) / 100));
+    const runChance = Math.min(
+      0.9,
+      Math.max(0.25, 0.4 + (effectiveSpeed(next.player) - next.wild.speed) / 100),
+    );
     if (rng() < runChance) {
       pushLog(next, 'You got away safely!');
       next.over = true;
@@ -571,10 +769,21 @@ function wildTurn(state: BattleState, rng: Rng): BattleState {
   return state;
 }
 
-export function expectedDamage(attacker: BattleCombatant, defender: BattleCombatant, move: BattleMove): number {
+export function expectedDamage(
+  attacker: BattleCombatant,
+  defender: BattleCombatant,
+  move: BattleMove,
+): number {
   const eff = moveEffectiveness(move.type, defender.types);
   const stab = attacker.types.includes(move.type) ? STAB_MULTIPLIER : 1;
-  const base = Math.floor(Math.floor(Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker)) / Math.max(1, effectiveDefense(defender)) / 50) + 2;
+  const base =
+    Math.floor(
+      Math.floor(
+        Math.floor((2 * attacker.level) / 5 + 2) * move.power * effectiveAttack(attacker),
+      ) /
+        Math.max(1, effectiveDefense(defender)) /
+        50,
+    ) + 2;
   const critChance = move.highCrit ? HIGH_CRIT_CHANCE : CRIT_CHANCE;
   const critBoost = 1 + (CRIT_MULTIPLIER - 1) * critChance;
   return base * eff * stab * 0.925 * critBoost;
