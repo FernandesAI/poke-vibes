@@ -33,6 +33,7 @@ import {
   visitorLevel,
   VISITOR_MAX,
 } from '../systems/visitors';
+import { pickTrapSpecies, trapDelay, trapSpot, TRAP_STAY_MS } from '../systems/trap';
 
 interface ResidentView {
   speciesId: number;
@@ -53,6 +54,14 @@ interface AgentVisual {
   viewAcc: number;
   prevLegDir: number;
   prevMode: string;
+}
+
+interface TrapView {
+  x: number;
+  y: number;
+  speciesId: number;
+  level: number;
+  spawnAt: number;
 }
 
 interface VisitorRuntime extends AgentVisual {
@@ -88,6 +97,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const visitorShadowsRef = useRef<Map<number, HTMLSpanElement>>(new Map());
   const nextVisitorIdRef = useRef(1);
   const nextSpawnAtRef = useRef(0);
+  const nextTrapAtRef = useRef(0);
+  const trapRef = useRef<TrapView | null>(null);
+  const [trap, setTrap] = useState<TrapView | null>(null);
 
   const residents: ResidentView[] = save.residents.map((r) => ({
     speciesId: r.speciesId,
@@ -154,6 +166,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     }
 
     nextSpawnAtRef.current = performance.now() + nextVisitorDelay(rng, true) * 1000;
+    nextTrapAtRef.current = performance.now() + trapDelay(rng, true) * 1000;
 
     const despawn = (id: number) => {
       visitorsRef.current = visitorsRef.current.filter((v) => v.id !== id);
@@ -367,6 +380,24 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         spawnVisitor(now);
       }
 
+      const activeTrap = trapRef.current;
+      if (!activeTrap && now >= nextTrapAtRef.current) {
+        const spot = trapSpot(SCENE_ZONES, rng);
+        const next: TrapView = {
+          x: spot.x,
+          y: spot.y,
+          speciesId: pickTrapSpecies(rng),
+          level: visitorLevel(rng),
+          spawnAt: now,
+        };
+        trapRef.current = next;
+        setTrap(next);
+      } else if (activeTrap && now - activeTrap.spawnAt > TRAP_STAY_MS) {
+        trapRef.current = null;
+        setTrap(null);
+        nextTrapAtRef.current = now + trapDelay(rng) * 1000;
+      }
+
       for (const visitor of [...visitorsRef.current]) {
         const rt = visitorRuntimesRef.current.get(visitor.id);
         if (!rt) continue;
@@ -441,6 +472,24 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
   };
 
+  const springTrap = () => {
+    const current = trapRef.current;
+    const content = contentRef.current;
+    if (!current || !content) return;
+    const { width, height } = sizeRef.current;
+    const px = Math.round((current.x / 100) * width);
+    const py = Math.round((current.y / 100) * height);
+    for (let i = 0; i < 4; i++) {
+      spawnDust(content, px, py, (i - 1.5) * 8);
+    }
+    spawnFloater(content, `It's ${speciesName(current.speciesId)}!`, true);
+    if (game.startWildEncounter(current.speciesId, current.level, false)) {
+      trapRef.current = null;
+      setTrap(null);
+      nextTrapAtRef.current = performance.now() + trapDelay(Math.random) * 1000;
+    }
+  };
+
   const feedResident = (i: number) => {
     if (!game.feedResident(i)) return;
     const content = contentRef.current;
@@ -465,6 +514,17 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             <img class="ball" src={goItemUrl('pokeball_sprite')} alt="" key={i} aria-hidden="true" loading="lazy" />
           ))}
         </button>
+        {trap && (
+          <button
+            class="trap-ball"
+            aria-label="A mysterious Poke Ball"
+            title="A Poke Ball lies on the ground..."
+            style={{ left: `${trap.x}%`, top: `${trap.y}%` } as Record<string, string>}
+            onClick={springTrap}
+          >
+            <img src={goItemUrl('pokeball_sprite')} alt="" aria-hidden="true" loading="lazy" />
+          </button>
+        )}
         {residents.map((resident, i) => (
           <div
             key={`${resident.speciesId}-${i}`}
