@@ -41,7 +41,12 @@ import type { Rng } from './systems/locomotion';
 import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
 import { activateHuntDuo, setHuntDuo, setHuntRoute as applyHuntRoute } from './systems/hunt';
-import { advanceHuntPity, isLegendaryQuality, pickLegendaryEncounter, pityDue } from './systems/pity';
+import {
+  advanceHuntPity,
+  isLegendaryQuality,
+  pickLegendaryEncounter,
+  pityDue,
+} from './systems/pity';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
 export const pokeApi = new PokeApiClient({ cache: new IdbPokeApiCache() });
@@ -255,7 +260,10 @@ class GameController {
     for (const idx of party) {
       const resident = save.residents[idx];
       if (!resident) continue;
-      this.battleRosterRef.set(idx, makeCombatant(resident.speciesId, resident.level, resident.shiny, resident.nickname));
+      this.battleRosterRef.set(
+        idx,
+        makeCombatant(resident.speciesId, resident.level, resident.shiny, resident.nickname),
+      );
     }
     const player = makeCombatant(lead.speciesId, lead.level, lead.shiny, lead.nickname);
     this.snapshot.battle = beginBattle(player, wild);
@@ -276,7 +284,12 @@ class GameController {
     this.startBattle(wild, leadIndex);
   }
 
-  startWildEncounter(speciesId: number, level: number, shiny: boolean, guaranteedCapture = false): boolean {
+  startWildEncounter(
+    speciesId: number,
+    level: number,
+    shiny: boolean,
+    guaranteedCapture = false,
+  ): boolean {
     const save = saveManager.current;
     if (!save || save.residents.length === 0 || this.snapshot.battle) return false;
     const leadIndex = this.leadResidentIndex();
@@ -301,7 +314,60 @@ class GameController {
     return Boolean(save && pityDue(save));
   }
 
-  rollPityEncounter(leadLevel: number): { speciesId: number; level: number; shiny: boolean; guaranteed: true } {
+  useHuntBall(): boolean {
+    const save = saveManager.current;
+    if (!save || save.resources.pokeBalls <= 0) return false;
+    saveManager.update((s) => {
+      s.resources.pokeBalls = Math.max(0, s.resources.pokeBalls - 1);
+    });
+    this.setSave();
+    this.emit();
+    return true;
+  }
+
+  captureWild(speciesId: number, level: number, shiny: boolean): void {
+    saveManager.update((s) => {
+      const leadIndex = this.leadResidentIndex();
+      const lead = leadIndex >= 0 ? s.residents[leadIndex] : null;
+      const seed = SPECIES_SEED[speciesId];
+      s.residents.push({
+        speciesId,
+        nickname: null,
+        level,
+        exp: expForLevel(level),
+        hunger: 80,
+        happiness: seed?.baseHappiness ?? 70,
+        shiny,
+        joinedAt: Date.now(),
+        lastPetAt: 0,
+      });
+      s.dex.seen = Array.from(new Set([...s.dex.seen, speciesId]));
+      s.dex.caught = Array.from(new Set([...s.dex.caught, speciesId]));
+      if (shiny) {
+        s.dex.shiny = Array.from(new Set([...s.dex.shiny, speciesId]));
+      }
+      if (isLegendaryQuality(speciesId)) {
+        s.huntPityMinutes = 0;
+      }
+      if (lead && leadIndex >= 0) {
+        lead.exp += expReward(makeCombatant(speciesId, level, shiny));
+        lead.happiness = Math.min(255, lead.happiness + 3);
+        const events: SimEvent[] = [];
+        levelUpAndEvolve(s, lead, leadIndex, events);
+        this.pushEvents(events);
+      }
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
+  }
+
+  rollPityEncounter(leadLevel: number): {
+    speciesId: number;
+    level: number;
+    shiny: boolean;
+    guaranteed: true;
+  } {
     return pickLegendaryEncounter(battleRng(Date.now() >>> 0), leadLevel);
   }
 
@@ -406,7 +472,12 @@ class GameController {
     for (const idx of save.party) {
       const combatant = this.battleRosterRef.get(idx);
       if (!combatant) continue;
-      view.push({ index: idx, name: combatant.name, level: combatant.level, active: idx === this.battleLeadIndex });
+      view.push({
+        index: idx,
+        name: combatant.name,
+        level: combatant.level,
+        active: idx === this.battleLeadIndex,
+      });
     }
     return view;
   }

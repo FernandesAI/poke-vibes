@@ -38,6 +38,12 @@ import {
   VISITOR_MAX,
 } from '../systems/visitors';
 import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
+import {
+  makeCombatant,
+  strikeDamage,
+  wildCaptureChance,
+  type BattleCombatant,
+} from '../systems/battle';
 import { activeDuo, huntRoute } from '../systems/hunt';
 import { habitatById, habitatUnlocked, pickEncounter } from '../systems/habitats';
 import { pickLegendaryEncounter, pityDue } from '../systems/pity';
@@ -74,6 +80,21 @@ interface TrapView {
   speciesId: number;
   level: number;
   spawnAt: number;
+}
+
+interface EngagementView {
+  wildId: number;
+  hp: number;
+  maxHp: number;
+  phase: 'chase' | 'fight' | 'rest' | 'throw';
+}
+
+interface EngagementRuntime {
+  wildId: number;
+  combatant: BattleCombatant;
+  phase: 'chase' | 'fight' | 'rest' | 'throw';
+  nextAct: number;
+  attackerIndex: number;
 }
 
 interface VisitorRuntime extends AgentVisual {
@@ -132,6 +153,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   huntDuoRef.current = huntDuo;
 
   const huntPityCarryRef = useRef(0);
+  const [engagement, setEngagement] = useState<EngagementView | null>(null);
+  const engagementRef = useRef<EngagementRuntime | null>(null);
+  const [watchHunt, setWatchHunt] = useState(false);
+  const watchRef = useRef(false);
+  watchRef.current = watchHunt;
+  const watchWanderAtRef = useRef(0);
   const pityDueRef = useRef(false);
   const leadLevelRef = useRef(10);
   pityDueRef.current = pityDue(save);
@@ -157,11 +184,87 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   residentStatsRef.current = residents.map((r) => ({ hunger: r.hunger, happiness: r.happiness }));
   const residentKey = residents.map((r) => `${r.speciesId}`).join(',');
 
+  const beginEngagement = (visitor: VisitorView) => {
+    if (engagementRef.current) return;
+    const rt = visitorRuntimesRef.current.get(visitor.id);
+    if (!rt || rt.leaving) return;
+    const combatant = makeCombatant(visitor.speciesId, visitor.level, visitor.shiny);
+    if (visitor.pity) combatant.guaranteedCapture = true;
+    engagementRef.current = {
+      wildId: visitor.id,
+      combatant,
+      phase: 'chase',
+      nextAct: 0,
+      attackerIndex: 0,
+    };
+    const st = trainerStateRef.current;
+    st.tx = rt.agent.x;
+    st.ty = rt.agent.y;
+    setEngagement({ wildId: visitor.id, hp: combatant.hp, maxHp: combatant.maxHp, phase: 'chase' });
+  };
+
   const encounterVisitor = (visitor: VisitorView) => {
-    if (!game.startWildEncounter(visitor.speciesId, visitor.level, visitor.shiny, visitor.pity)) return;
+    if (huntDuoRef.current.length > 0) {
+      beginEngagement(visitor);
+      return;
+    }
+    if (!game.startWildEncounter(visitor.speciesId, visitor.level, visitor.shiny, visitor.pity))
+      return;
     visitorsRef.current = visitorsRef.current.filter((v) => v.id !== visitor.id);
     visitorRuntimesRef.current.delete(visitor.id);
     setVisitors(visitorsRef.current);
+  };
+
+  const throwHuntBall = (
+    fromX: number,
+    fromY: number,
+    toX: number,
+    toY: number,
+    width: number,
+    height: number,
+  ) => {
+    const content = contentRef.current;
+    if (!content) return;
+    const fx = (fromX / 100) * width;
+    const fy = (fromY / 100) * height - 26;
+    const tx = (toX / 100) * width;
+    const ty = (toY / 100) * height - 10;
+    const ball = document.createElement('div');
+    ball.className = 'hunt-ball';
+    ball.style.left = `${fx}px`;
+    ball.style.top = `${fy}px`;
+    ball.style.setProperty('--tx', `${tx - fx}px`);
+    ball.style.setProperty('--ty', `${ty - fy}px`);
+    content.appendChild(ball);
+    window.setTimeout(() => ball.remove(), 760);
+  };
+
+  const burstHuntStars = (x: number, y: number, width: number, height: number) => {
+    const content = contentRef.current;
+    if (!content) return;
+    const px = Math.round((x / 100) * width);
+    const py = Math.round((y / 100) * height);
+    for (let i = 0; i < 6; i++) {
+      const star = document.createElement('span');
+      star.className = 'hunt-star';
+      star.textContent = '★';
+      star.style.left = `${px}px`;
+      star.style.top = `${py}px`;
+      star.style.setProperty('--kick', `${(i - 2.5) * 15}px`);
+      star.style.setProperty('--rise', `${-32 - ((i * 13) % 26)}px`);
+      content.appendChild(star);
+      window.setTimeout(() => star.remove(), 900);
+    }
+  };
+
+  const flashClass = (el: HTMLElement | null, cls: string, ms: number) => {
+    if (!el) return;
+    const img = el.querySelector('img');
+    if (!img) return;
+    img.classList.remove(cls);
+    void img.offsetWidth;
+    img.classList.add(cls);
+    window.setTimeout(() => img.classList.remove(cls), ms);
   };
 
   useEffect(() => {
@@ -203,7 +306,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const wy = (e.clientY - cy) / zoom + rect.height / 2;
       const st = trainerStateRef.current;
       st.tx = Math.min(SCENE_ZONES.maxX, Math.max(SCENE_ZONES.minX + 2, (wx / rect.width) * 100));
-      st.ty = Math.min(SCENE_ZONES.groundMaxY, Math.max(SCENE_ZONES.groundMinY, (wy / rect.height) * 100));
+      st.ty = Math.min(
+        SCENE_ZONES.groundMaxY,
+        Math.max(SCENE_ZONES.groundMinY, (wy / rect.height) * 100),
+      );
     };
     container.addEventListener('click', onSceneClick);
 
@@ -226,7 +332,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     }
 
     nextSpawnAtRef.current = performance.now() + nextVisitorDelay(rng, true) * 1000;
-    nextTrapAtRef.current = performance.now() + trapDelay(rng, true, trapPressureRef.current) * 1000;
+    nextTrapAtRef.current =
+      performance.now() + trapDelay(rng, true, trapPressureRef.current) * 1000;
 
     const despawn = (id: number) => {
       visitorsRef.current = visitorsRef.current.filter((v) => v.id !== id);
@@ -264,7 +371,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       if (profile === 'walker') {
         const fromLeft = rng() < 0.5;
         agent.x = fromLeft ? SCENE_ZONES.minX + 2 : SCENE_ZONES.maxX - 2;
-        agent.y = SCENE_ZONES.groundMinY + rng() * (SCENE_ZONES.groundMaxY - SCENE_ZONES.groundMinY);
+        agent.y =
+          SCENE_ZONES.groundMinY + rng() * (SCENE_ZONES.groundMaxY - SCENE_ZONES.groundMinY);
         agent.facing = fromLeft ? 1 : -1;
         agent.mode = 'move';
         agent.goal = {
@@ -373,9 +481,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const py = Math.round(((rt.agent.y + bob) / 100) * height);
       const scale = spriteScale(speciesId);
       wrapper.style.transform = `translate(${px}px, ${py}px) scale(${scale.toFixed(3)})`;
-      const breathe = rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
+      const breathe =
+        rt.agent.stepping && rt.agent.mode === 'move' ? 1 : 1 + 0.012 * Math.sin(t * 2.1);
       const microPose = gaitMicroPose(rt.agent);
-      const microTf = microPose.rot !== 0 || microPose.dip !== 0 ? ` rotate(${microPose.rot.toFixed(2)}deg) translate(0, ${microPose.dip.toFixed(2)}px)` : '';
+      const microTf =
+        microPose.rot !== 0 || microPose.dip !== 0
+          ? ` rotate(${microPose.rot.toFixed(2)}deg) translate(0, ${microPose.dip.toFixed(2)}px)`
+          : '';
       const content = contentRef.current;
       if (walker) {
         const facing = gaitFacing(rt.agent);
@@ -396,7 +508,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
           shadow.style.opacity = (0.3 + bob * 0.12).toFixed(3);
           shadow.style.transform = `scale(${(1 + bob * 0.08).toFixed(3)})`;
         }
-        if (content && rt.agent.stepping && rt.agent.mode === 'move' && rt.prevLegDir !== rt.agent.legDir) {
+        if (
+          content &&
+          rt.agent.stepping &&
+          rt.agent.mode === 'move' &&
+          rt.prevLegDir !== rt.agent.legDir
+        ) {
           const kick = -rt.agent.facing * (5 + Math.random() * 3);
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), Math.round(kick));
         }
@@ -408,7 +525,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const bankTf = bank ? ` rotate(${bank.toFixed(2)}deg)` : '';
         const stretch = profile === 'hopper' ? hopperStretch(rt.agent) : 1;
         img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch * gaitMicroSquash(rt.agent)).toFixed(3)})${tilt}${bankTf}${microTf}`;
-        if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
+        if (
+          content &&
+          profile === 'hopper' &&
+          wasMode === 'hop-air' &&
+          rt.agent.mode !== 'hop-air'
+        ) {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }
         if (content && swimmer) {
@@ -419,7 +541,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       }
       rt.prevLegDir = rt.agent.legDir;
       wrapper.classList.toggle('napping', rt.agent.mode === 'nap');
-      wrapper.classList.toggle('airborne', rt.agent.mode === 'hop-air' || profile === 'flyer' || profile === 'floater');
+      wrapper.classList.toggle(
+        'airborne',
+        rt.agent.mode === 'hop-air' || profile === 'flyer' || profile === 'floater',
+      );
     };
 
     let raf = 0;
@@ -569,6 +694,130 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const tagEl = trainerTagRef.current;
         if (tagEl) tagEl.style.transform = `scaleX(${st.facing})`;
       }
+
+      const eng = engagementRef.current;
+      if (
+        watchRef.current &&
+        !eng &&
+        huntDuoRef.current.length > 0 &&
+        now >= watchWanderAtRef.current
+      ) {
+        let bestId = -1;
+        let bestDist = Infinity;
+        for (const v of visitorsRef.current) {
+          const rtv = visitorRuntimesRef.current.get(v.id);
+          if (!rtv || rtv.leaving) continue;
+          const d = Math.hypot(rtv.agent.x - st.x, rtv.agent.y - st.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestId = v.id;
+          }
+        }
+        if (bestId >= 0 && bestDist < 24) {
+          const bestRt = visitorRuntimesRef.current.get(bestId);
+          if (bestRt) {
+            st.tx = bestRt.agent.x;
+            st.ty = bestRt.agent.y;
+            if (bestDist < 9 && !engagementRef.current) {
+              const view = visitorsRef.current.find((v) => v.id === bestId);
+              if (view) beginEngagement(view);
+            }
+          }
+          watchWanderAtRef.current = now + 1200;
+        } else {
+          st.tx = SCENE_ZONES.minX + rng() * (SCENE_ZONES.maxX - SCENE_ZONES.minX);
+          st.ty =
+            SCENE_ZONES.groundMinY + rng() * (SCENE_ZONES.groundMaxY - SCENE_ZONES.groundMinY);
+          watchWanderAtRef.current = now + 4000 + rng() * 3000;
+        }
+      }
+
+      if (eng) {
+        const rt = visitorRuntimesRef.current.get(eng.wildId);
+        if (!rt || rt.leaving || huntDuoRef.current.length === 0) {
+          engagementRef.current = null;
+          setEngagement(null);
+        } else if (eng.phase === 'chase') {
+          st.tx = rt.agent.x;
+          st.ty = rt.agent.y;
+          if (Math.hypot(rt.agent.x - st.x, rt.agent.y - st.y) < 7) {
+            eng.phase = 'fight';
+            eng.nextAct = now + 700;
+            setEngagement({
+              wildId: eng.wildId,
+              hp: eng.combatant.hp,
+              maxHp: eng.combatant.maxHp,
+              phase: 'fight',
+            });
+          }
+        } else if (eng.phase === 'fight' && now >= eng.nextAct) {
+          eng.nextAct = now + 900;
+          const duoNow = huntDuoRef.current;
+          const member = duoNow[eng.attackerIndex % duoNow.length];
+          const slot = eng.attackerIndex % duoNow.length;
+          eng.attackerIndex += 1;
+          if (member) {
+            const attacker = makeCombatant(
+              member.speciesId,
+              member.level,
+              member.shiny,
+              member.nickname,
+            );
+            const dmg = strikeDamage(attacker, eng.combatant, rng);
+            eng.combatant.hp = Math.max(0, eng.combatant.hp - dmg);
+            flashClass(followerRefs.current[slot] ?? null, 'lunge', 320);
+            flashClass(visitorWrappersRef.current.get(eng.wildId) ?? null, 'hit-flash', 320);
+            if (rng() < 0.4) {
+              flashClass(followerRefs.current[Math.floor(rng() * duoNow.length)] ?? null, 'recoil', 320);
+            }
+            if (eng.combatant.hp <= 0) {
+              eng.phase = 'rest';
+              eng.nextAct = now + 800;
+              rt.agent.mode = 'idle';
+              setEngagement({
+                wildId: eng.wildId,
+                hp: 0,
+                maxHp: eng.combatant.maxHp,
+                phase: 'rest',
+              });
+            } else {
+              setEngagement({
+                wildId: eng.wildId,
+                hp: eng.combatant.hp,
+                maxHp: eng.combatant.maxHp,
+                phase: 'fight',
+              });
+            }
+          }
+        } else if (eng.phase === 'rest' && now >= eng.nextAct) {
+          eng.phase = 'throw';
+          eng.nextAct = now + 1700;
+          throwHuntBall(st.x, st.y, rt.agent.x, rt.agent.y, width, height);
+          flashClass(visitorWrappersRef.current.get(eng.wildId) ?? null, 'wobbling', 1000);
+          setEngagement({ wildId: eng.wildId, hp: 0, maxHp: eng.combatant.maxHp, phase: 'throw' });
+        } else if (eng.phase === 'throw' && now >= eng.nextAct) {
+          const content = contentRef.current;
+          const ballsBefore = game.getSnapshot().save.resources.pokeBalls;
+          const caught =
+            ballsBefore > 0 && game.useHuntBall() && rng() < wildCaptureChance(eng.combatant);
+          if (caught) {
+            burstHuntStars(rt.agent.x, rt.agent.y, width, height);
+            if (content)
+              spawnFloater(content, `Gotcha! ${speciesName(eng.combatant.speciesId)}!`, true);
+            game.captureWild(eng.combatant.speciesId, eng.combatant.level, eng.combatant.shiny);
+            despawn(eng.wildId);
+          } else if (content) {
+            spawnFloater(
+              content,
+              ballsBefore <= 0 ? 'No Poké Balls left!' : 'It broke free!',
+              false,
+            );
+            beginLeaving(rt);
+          }
+          engagementRef.current = null;
+          setEngagement(null);
+        }
+      }
       const duoNow = huntDuoRef.current;
       followerStateRef.current.forEach((f, i) => {
         const el = followerRefs.current[i];
@@ -630,7 +879,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     const agent = agentsRef.current[i];
     if (!content || !agent) return;
     const { width, height } = sizeRef.current;
-    spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
+    spawnHearts(
+      content,
+      Math.round((agent.x / 100) * width),
+      Math.round(((agent.y - 4) / 100) * height),
+    );
   };
 
   const springTrap = () => {
@@ -647,7 +900,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     if (game.startWildEncounter(current.speciesId, current.level, false)) {
       trapRef.current = null;
       setTrap(null);
-      nextTrapAtRef.current = performance.now() + trapDelay(Math.random, false, trapPressureRef.current) * 1000;
+      nextTrapAtRef.current =
+        performance.now() + trapDelay(Math.random, false, trapPressureRef.current) * 1000;
     }
   };
 
@@ -658,22 +912,29 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     if (!content || !agent) return;
     const { width, height } = sizeRef.current;
     spawnFloater(content, 'Yum!', false);
-    spawnHearts(content, Math.round((agent.x / 100) * width), Math.round(((agent.y - 4) / 100) * height));
+    spawnHearts(
+      content,
+      Math.round((agent.x / 100) * width),
+      Math.round(((agent.y - 4) / 100) * height),
+    );
   };
 
   return (
-    <div
-      class={`scene ${isNight ? 'night' : 'day'}`}
-      ref={containerRef}
-      title="Scroll to zoom"
-    >
+    <div class={`scene ${isNight ? 'night' : 'day'}`} ref={containerRef} title="Scroll to zoom">
       <div class="scene-content" ref={contentRef}>
         <div class="sun-moon" aria-hidden="true" />
         <Pond />
         <SceneDecor />
         <button class="ball-pile" aria-label="Gather Poké Balls" onClick={gatherBalls}>
           {Array.from({ length: ballCount }, (_, i) => (
-            <img class="ball" src={goItemUrl('pokeball_sprite')} alt="" key={i} aria-hidden="true" loading="lazy" />
+            <img
+              class="ball"
+              src={goItemUrl('pokeball_sprite')}
+              alt=""
+              key={i}
+              aria-hidden="true"
+              loading="lazy"
+            />
           ))}
         </button>
         {trap && (
@@ -743,7 +1004,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         {visitors.map((visitor) => (
           <div
             key={`visitor-${visitor.id}`}
-            class={`resident visitor profile-${visitor.profile}${visitor.pity ? ' pity' : ''}`}
+            class={`resident visitor profile-${visitor.profile}${visitor.pity ? ' pity' : ''}${
+              engagement?.wildId === visitor.id &&
+              (engagement.phase === 'rest' || engagement.phase === 'throw')
+                ? ' resting'
+                : ''
+            }`}
             title="Wild Pokémon — click to engage"
             onClick={() => encounterVisitor(visitor)}
             ref={(el) => {
@@ -783,11 +1049,24 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               />
             )}
             <span class="level-badge">Lv {visitor.level}</span>
-            {visitor.pity && <span class="legendary-badge">{canonClassificationLabel(visitor.speciesId)}</span>}
+            {engagement?.wildId === visitor.id && (
+              <div class={`hunt-hp ${engagement.phase}`}>
+                <span
+                  style={{ width: `${Math.max(0, (engagement.hp / engagement.maxHp) * 100)}%` }}
+                />
+              </div>
+            )}
+            {visitor.pity && (
+              <span class="legendary-badge">{canonClassificationLabel(visitor.speciesId)}</span>
+            )}
             <span
               class="type-badge"
               title={`${speciesName(visitor.speciesId)} · ${SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal'}`}
-              style={{ background: typeColor(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal') } as Record<string, string>}
+              style={
+                {
+                  background: typeColor(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal'),
+                } as Record<string, string>
+              }
             >
               {goTypeIconUrl(SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal') && (
                 <img
@@ -843,6 +1122,12 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             <span class="hunt-status-dot" />
             Hunting · {habitatById(huntRoute(save))?.name ?? 'Sanctuary'} ·{' '}
             {huntDuo.map((member) => speciesName(member.speciesId)).join(' + ')}
+            <button
+              class={`hunt-watch${watchHunt ? ' on' : ''}`}
+              onClick={() => setWatchHunt((w) => !w)}
+            >
+              {watchHunt ? '◉ Watching' : '▶ Watch hunt'}
+            </button>
           </>
         ) : (
           <span>Arm a duo in the left dock to start hunting</span>
@@ -855,7 +1140,13 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   );
 }
 
-function spawnDust(container: HTMLElement, px: number, py: number, kick: number, soft = false): void {
+function spawnDust(
+  container: HTMLElement,
+  px: number,
+  py: number,
+  kick: number,
+  soft = false,
+): void {
   const dust = document.createElement('div');
   dust.className = soft ? 'dust soft' : 'dust';
   dust.style.left = `${px}px`;
