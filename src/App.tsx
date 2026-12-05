@@ -54,7 +54,7 @@ export function App() {
   const summary = snapshot.offlineSummary;
 
   return (
-    <div>
+    <div class="app-frame">
       <header>
         <h1>poke-vibes</h1>
         <p>
