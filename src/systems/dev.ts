@@ -1,6 +1,7 @@
 import { createNewSave, type SaveData, type SaveResident } from '../save/save';
 import { SPECIES_SEED } from '../data/pokedex';
 import { expForLevel, MAX_LEVEL } from './exp';
+import { clearQueuedShiny } from './shiny';
 
 export const DEV_DOLLAR_GRANT = 1000;
 export const DEV_BALL_GRANT = 50;
@@ -54,5 +55,6 @@ export function devResident(speciesId: number, level: number, shiny: boolean, no
 
 export function applyDevReset(save: SaveData): void {
   Object.assign(save, createNewSave(save.createdAt));
+  clearQueuedShiny();
 }
 

@@ -3,6 +3,7 @@ import { game } from '../game';
 import { DEV_MODE } from '../dev';
 import { DEV_BALL_GRANT, DEV_DOLLAR_GRANT } from '../systems/dev';
 import { DEFAULT_SHINY_RATE, getShinyRate } from '../systems/shiny';
+import { dexTotalSpecies } from './dexFilters';
 import { speciesName, resolveSpeciesQuery } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 
@@ -77,7 +78,7 @@ export function DevPanel({ save }: { save: SaveData }) {
         DEV
       </div>
       <p>
-        save v{save.version} · {save.residents.length} residents · {save.dex.caught.length} caught
+        save v{save.version} · {save.residents.length} residents · {save.dex.caught.length}/{dexTotalSpecies()} caught
       </p>
       <div class="dev-actions">
         <button onClick={() => game.devGrantResources()}>
@@ -87,7 +88,16 @@ export function DevPanel({ save }: { save: SaveData }) {
         <button onClick={() => game.devCareAll()}>Full care</button>
         <button onClick={() => game.startScout()}>Wild battle</button>
         <button onClick={() => game.devUnlockDex()}>Unlock all pokedex</button>
+        <button onClick={() => { game.devQueueShiny(); flash('Next encounter will be shiny'); }}>Next wild ✨</button>
         <button onClick={() => game.devReset()}>Reset save</button>
+      </div>
+      <div class="dev-section">
+        <label>Time skip</label>
+        <div class="dev-row">
+          <button onClick={() => game.devAdvanceTime(15)}>+15m</button>
+          <button onClick={() => game.devAdvanceTime(60)}>+1h</button>
+          <button onClick={() => game.devAdvanceTime(480)}>+8h</button>
+        </div>
       </div>
       <div class="dev-section">
         <label>Summon wild battle (number or name)</label>

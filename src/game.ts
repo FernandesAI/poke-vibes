@@ -23,7 +23,7 @@ import {
   devResident,
 } from './systems/dev';
 import { DEV_MODE } from './dev';
-import { setShinyRate } from './systems/shiny';
+import { queueShinyOnce, setShinyRate } from './systems/shiny';
 import {
   battleRng,
   beginBattle,
@@ -451,6 +451,23 @@ class GameController {
   devSetShinyRate(percent: number): void {
     if (!DEV_MODE) return;
     setShinyRate(percent / 100);
+  }
+
+  devQueueShiny(): void {
+    if (!DEV_MODE) return;
+    queueShinyOnce();
+  }
+
+  devAdvanceTime(minutes: number): void {
+    if (!DEV_MODE || minutes <= 0) return;
+    saveManager.update((s) => {
+      const events = simulateMinutes(s, minutes);
+      s.progress.idleMinutes += minutes;
+      this.pushEvents(events);
+    });
+    this.setSave();
+    this.emit();
+    void saveManager.persist();
   }
 
   devReset(): void {
