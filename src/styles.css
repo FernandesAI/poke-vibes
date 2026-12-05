@@ -1439,6 +1439,25 @@ button:hover {
   color: #6b7690;
 }
 
+.dex-search {
+  margin: 0 0 0.6rem;
+}
+
+.dex-search input {
+  width: 100%;
+  box-sizing: border-box;
+  background: #1a1f2e;
+  border: 1px solid #323c57;
+  border-radius: 8px;
+  color: #e6ebf5;
+  font-size: 0.8rem;
+  padding: 0.4rem 0.6rem;
+}
+
+.dex-search input::placeholder {
+  color: #6b7690;
+}
+
 .dex-source {
   display: flex;
   gap: 0.35rem;

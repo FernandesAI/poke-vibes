@@ -3,7 +3,7 @@ import { SPECIES_SEED } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 import { goIconUrl } from '../sprites/go';
 import { spriteUrls } from '../sprites/registry';
-import { dexPageCount, dexPageLabel, dexPageSlice, GEN_RANGES, inGenRange } from './dexFilters';
+import { dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, GEN_RANGES, inGenRange } from './dexFilters';
 
 export type DexArtSource = 'art' | 'go';
 
@@ -12,6 +12,7 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
   const [gen, setGen] = useState(-1);
   const [caughtOnly, setCaughtOnly] = useState(false);
   const [page, setPage] = useState(0);
+  const [query, setQuery] = useState('');
   const species = Object.values(SPECIES_SEED);
   const caughtCount = save.dex.caught.length;
 
@@ -20,9 +21,10 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
       if (gen >= 0 && !inGenRange(s.id, gen)) return false;
       const caught = save.dex.caught.includes(s.id);
       if (caughtOnly && !caught) return false;
+      if (!dexSearchMatches(s.name, s.id, query)) return false;
       return true;
     });
-  }, [gen, caughtOnly, caughtCount]);
+  }, [gen, caughtOnly, caughtCount, query]);
 
   const pages = dexPageCount(filtered.length);
   const visible = dexPageSlice(filtered, page);
@@ -40,6 +42,15 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
           <button class="close" onClick={onClose} aria-label="Close">
             ✕
           </button>
+        </div>
+        <div class="dex-search">
+          <input
+            type="search"
+            placeholder="Search name or #id"
+            value={query}
+            onInput={(e) => { setQuery((e.target as HTMLInputElement).value); setPage(0); }}
+            aria-label="Search pokedex"
+          />
         </div>
         <div class="dex-source">
           <button class={source === 'art' ? 'active' : ''} onClick={() => setSource('art')}>
