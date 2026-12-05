@@ -21,6 +21,7 @@ import {
 import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { goItemUrl, goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
+import { movementPersonality } from '../systems/personality';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
 
 function spriteSizes(stageWidth: number, speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
@@ -98,15 +99,19 @@ function BattleSprite({ combatant, ally, resting, stageWidth, lunge, recoil }: {
       }}
     />
   );
+  const tempo = movementPersonality(combatant.speciesId).tempo;
+  const idlePeriod =
+    profile === 'flyer' ? 0.72 : profile === 'floater' ? 2.6 : profile === 'swimmer' ? 2.2 : 3.4;
+  const layerStyle = { animationDuration: `${(idlePeriod / tempo).toFixed(3)}s` };
   const body =
     profile === 'flyer' ? (
-      <span class="flap-layer" aria-hidden="true">{img}</span>
+      <span class="flap-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'floater' ? (
-      <span class="hover-layer" aria-hidden="true">{img}</span>
+      <span class="hover-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'swimmer' ? (
-      <span class="sway-layer" aria-hidden="true">{img}</span>
+      <span class="sway-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'walker' || profile === 'hopper' ? (
-      <span class="ground-layer" aria-hidden="true">{img}</span>
+      <span class="ground-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : (
       img
     );
