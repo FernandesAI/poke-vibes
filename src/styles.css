@@ -2735,3 +2735,47 @@ button:hover {
 .dock-pity.due .dock-pity-bar span {
   background: linear-gradient(90deg, #d9a418, #ffe08a);
 }
+
+.scene-decor {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.decor {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+}
+
+.decor-tuft {
+  background: radial-gradient(ellipse at 50% 85%, #3f7d33 0%, #3f7d33 45%, transparent 50%);
+  clip-path: polygon(15% 100%, 25% 45%, 35% 100%, 50% 30%, 65% 100%, 78% 50%, 88% 100%);
+  width: 20px;
+  height: 16px;
+}
+
+.decor-flower {
+  width: 12px;
+  height: 12px;
+  background: radial-gradient(circle, #fff 0 22%, #f5c26b 23% 45%, transparent 50%);
+  box-shadow: 0 0 0 2px rgba(63, 125, 51, 0.35);
+}
+
+.decor-rock {
+  background: radial-gradient(ellipse at 40% 35%, #8f97a8 0%, #6b7383 55%, #565e6d 100%);
+  border-radius: 45% 55% 50% 50% / 60% 60% 40% 40%;
+  width: 18px;
+  height: 13px;
+}
+
+.decor-bush {
+  background: radial-gradient(ellipse at 50% 70%, #2f6b3a 0%, #3c7d42 55%, #4c9150 100%);
+  border-radius: 50% 50% 45% 45%;
+  width: 34px;
+  height: 22px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12);
+}

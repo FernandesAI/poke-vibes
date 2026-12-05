@@ -670,6 +670,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       <div class="scene-content" ref={contentRef}>
         <div class="sun-moon" aria-hidden="true" />
         <Pond />
+        <SceneDecor />
         <button class="ball-pile" aria-label="Gather Poké Balls" onClick={gatherBalls}>
           {Array.from({ length: ballCount }, (_, i) => (
             <img class="ball" src={goItemUrl('pokeball_sprite')} alt="" key={i} aria-hidden="true" loading="lazy" />
@@ -897,4 +898,32 @@ function spawnFloater(parent: HTMLElement, text: string, lucky: boolean): void {
 
 function Pond() {
   return <div class="pond" aria-hidden="true" />;
+}
+
+const DECOR_KINDS = ['tuft', 'flower', 'rock', 'bush'] as const;
+
+function SceneDecor() {
+  const rng = mulberry32(20261205);
+  const items = Array.from({ length: 26 }, (_, i) => {
+    const kind = DECOR_KINDS[Math.floor(rng() * DECOR_KINDS.length)] ?? 'tuft';
+    const x = 4 + rng() * 92;
+    const y = 32 + rng() * 62;
+    const scale = 0.7 + rng() * 0.7;
+    return { id: i, kind, x, y, scale };
+  });
+  return (
+    <div class="scene-decor" aria-hidden="true">
+      {items.map((item) => (
+        <span
+          key={item.id}
+          class={`decor decor-${item.kind}`}
+          style={{
+            left: `${item.x}%`,
+            top: `${item.y}%`,
+            transform: `scale(${item.scale})`,
+          }}
+        />
+      ))}
+    </div>
+  );
 }

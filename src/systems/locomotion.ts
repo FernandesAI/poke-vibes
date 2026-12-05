@@ -21,12 +21,12 @@ export interface SceneZones {
 
 export const SCENE_ZONES: SceneZones = {
   minX: 4,
-  maxX: 92,
-  groundMinY: 35,
-  groundMaxY: 80,
-  skyMinY: 6,
-  skyMaxY: 68,
-  pond: { cx: 70, cy: 62, rx: 16, ry: 8 },
+  maxX: 96,
+  groundMinY: 30,
+  groundMaxY: 94,
+  skyMinY: 5,
+  skyMaxY: 72,
+  pond: { cx: 74, cy: 64, rx: 16, ry: 8 },
 };
 
 export type Rng = () => number;
