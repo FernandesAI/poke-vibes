@@ -15,6 +15,7 @@ import {
   type ImpactEffect,
 } from '../systems/cinematics';
 import { spriteUrls } from '../sprites/registry';
+import { goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
 
@@ -41,8 +42,10 @@ interface FloatingFx {
 }
 
 function TypeChip({ type }: { type: string }) {
+  const icon = goTypeIconUrl(type);
   return (
     <span class="type-chip" style={{ background: typeColor(type) } as Record<string, string>}>
+      {icon && <img class="type-chip-icon" src={icon} alt="" loading="lazy" aria-hidden="true" />}
       {type.toUpperCase()}
     </span>
   );
