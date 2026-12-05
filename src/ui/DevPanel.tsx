@@ -3,7 +3,7 @@ import { game } from '../game';
 import { DEV_MODE } from '../dev';
 import { DEV_BALL_GRANT, DEV_DOLLAR_GRANT } from '../systems/dev';
 import { DEFAULT_SHINY_RATE, getShinyRate } from '../systems/shiny';
-import { speciesName } from '../data/pokedex';
+import { speciesName, resolveSpeciesQuery } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 
 export function DevPanel({ save }: { save: SaveData }) {
@@ -46,14 +46,25 @@ export function DevPanel({ save }: { save: SaveData }) {
     window.addEventListener('pointerup', up);
   };
 
+  const summonResolved = resolveSpeciesQuery(summonId);
+  const addResolved = resolveSpeciesQuery(addId);
+
   const summon = () => {
-    const ok = game.startWildEncounter(Number(summonId), Number(summonLevel), summonShiny);
-    if (!ok) flash('Summon failed (no party or battle active)');
+    if (!summonResolved) {
+      flash(`Unknown species "${summonId}"`);
+      return;
+    }
+    const ok = game.startWildEncounter(summonResolved, Number(summonLevel) || 1, summonShiny);
+    flash(ok ? `A wild ${speciesName(summonResolved)} appeared!` : 'Summon failed (no party or battle active)');
   };
 
   const addResident = () => {
-    const ok = game.devAddResident(Number(addId), Number(addLevel), addShiny);
-    flash(ok ? `${speciesName(Number(addId))} joined the sanctuary` : `Unknown species #${addId}`);
+    if (!addResolved) {
+      flash(`Unknown species "${addId}"`);
+      return;
+    }
+    const ok = game.devAddResident(addResolved, Number(addLevel) || 1, addShiny);
+    flash(ok ? `${speciesName(addResolved)} joined the sanctuary` : `Unknown species #${addId}`);
   };
 
   return (
@@ -79,15 +90,14 @@ export function DevPanel({ save }: { save: SaveData }) {
         <button onClick={() => game.devReset()}>Reset save</button>
       </div>
       <div class="dev-section">
-        <label>Summon wild battle</label>
+        <label>Summon wild battle (number or name)</label>
         <div class="dev-row">
           <input
             class="dev-input"
-            type="number"
-            min="1"
+            type="text"
             value={summonId}
             onInput={(e) => setSummonId((e.target as HTMLInputElement).value)}
-            aria-label="Summon species id"
+            aria-label="Summon species number or name"
           />
           <input
             class="dev-input dev-input-sm"
@@ -106,20 +116,19 @@ export function DevPanel({ save }: { save: SaveData }) {
             />
             ✨
           </label>
-          <button onClick={summon}>Go</button>
+          <button disabled={!summonResolved} onClick={summon}>Go</button>
         </div>
-        <span class="dev-hint">{speciesName(Number(summonId))}</span>
+        <span class="dev-hint">{summonResolved ? speciesName(summonResolved) : 'Type a dex number or name'}</span>
       </div>
       <div class="dev-section">
-        <label>Add resident</label>
+        <label>Add resident (number or name)</label>
         <div class="dev-row">
           <input
             class="dev-input"
-            type="number"
-            min="1"
+            type="text"
             value={addId}
             onInput={(e) => setAddId((e.target as HTMLInputElement).value)}
-            aria-label="Resident species id"
+            aria-label="Resident species number or name"
           />
           <input
             class="dev-input dev-input-sm"
@@ -138,9 +147,9 @@ export function DevPanel({ save }: { save: SaveData }) {
             />
             ✨
           </label>
-          <button onClick={addResident}>Add</button>
+          <button disabled={!addResolved} onClick={addResident}>Add</button>
         </div>
-        <span class="dev-hint">{speciesName(Number(addId))}</span>
+        <span class="dev-hint">{addResolved ? speciesName(addResolved) : 'Type a dex number or name'}</span>
       </div>
       <div class="dev-section">
         <label>Level all to</label>

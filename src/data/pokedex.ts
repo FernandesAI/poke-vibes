@@ -121,6 +121,30 @@ export const SPRITE_SCALE: Record<number, number> = {
   100: 0.65, 101: 0.8, 10231: 0.65, 10232: 0.8,
 };
 
+export function normalizeSpeciesName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/♀/g, 'f')
+    .replace(/♂/g, 'm')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+export function resolveSpeciesQuery(query: string): number | null {
+  const text = query.trim();
+  if (!text) return null;
+  const numeric = text.replace(/^#/, '');
+  if (/^\d+$/.test(numeric)) {
+    const id = Number(numeric);
+    return SPECIES_SEED[id] ? id : null;
+  }
+  const wanted = normalizeSpeciesName(text);
+  if (!wanted) return null;
+  for (const seed of Object.values(SPECIES_SEED)) {
+    if (normalizeSpeciesName(seed.name) === wanted) return seed.id;
+  }
+  return null;
+}
+
 export function spriteScale(speciesId: number): number {
   return SPRITE_SCALE[speciesId] ?? 1;
 }
