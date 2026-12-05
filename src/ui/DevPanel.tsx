@@ -11,6 +11,7 @@ export function DevPanel({ save }: { save: SaveData }) {
   const panelRef = useRef<HTMLElement>(null);
   const dragOffset = useRef({ dx: 0, dy: 0 });
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [open, setOpen] = useState(false);
   const [summonId, setSummonId] = useState('25');
   const [summonLevel, setSummonLevel] = useState('10');
   const [summonShiny, setSummonShiny] = useState(false);
@@ -22,6 +23,14 @@ export function DevPanel({ save }: { save: SaveData }) {
   const [notice, setNotice] = useState('');
 
   if (!DEV_MODE) return null;
+
+  if (!open) {
+    return (
+      <button class="dev-chip" onClick={() => setOpen(true)} title="Open DEV tools">
+        DEV
+      </button>
+    );
+  }
 
   const flash = (msg: string) => {
     setNotice(msg);
@@ -76,6 +85,9 @@ export function DevPanel({ save }: { save: SaveData }) {
     >
       <div class="dev-title" onPointerDown={startDrag}>
         DEV
+        <button class="dev-close" onClick={() => setOpen(false)} aria-label="Close DEV tools">
+          ×
+        </button>
       </div>
       <p>
         save v{save.version} · {save.residents.length} residents · {save.dex.caught.length}/{dexTotalSpecies()} caught

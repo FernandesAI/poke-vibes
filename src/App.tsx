@@ -10,6 +10,7 @@ import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
 import { BattleModal } from './ui/BattleModal';
 import { DevPanel } from './ui/DevPanel';
+import { goItemUrl } from './sprites/go';
 import type { SimEvent } from './systems/simulation';
 
 export function App() {
@@ -60,6 +61,15 @@ export function App() {
           Your sanctuary · {save.dex.caught.length} caught · idle for{' '}
           {formatDuration(save.progress.idleMinutes)}
         </p>
+        <div class="res-chips">
+          <span class="res-chip" title="PokéDollars">
+            ₽{save.resources.pokeDollars}
+          </span>
+          <span class="res-chip" title="Poké Balls">
+            <img src={goItemUrl('pokeball_sprite')} alt="" aria-hidden="true" loading="lazy" />
+            {save.resources.pokeBalls}
+          </span>
+        </div>
       </header>
 
       {summary && summary.awayMinutes >= 1 && (
