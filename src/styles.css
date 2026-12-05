@@ -394,6 +394,13 @@ button:hover {
   flex: 1;
 }
 
+.plot-eta {
+  color: #8fd3a8;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .plot-status {
   color: #9aa5bd;
   font-size: 0.85rem;
