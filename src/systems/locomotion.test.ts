@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+
   bobOffset,
   createAgent,
   FLAP_PERIOD,
@@ -43,6 +44,7 @@ import {
   type Agent,
   type LocomotionProfile,
 } from './locomotion';
+import { movementPersonality } from './personality';
 
 const DT = 1 / 60;
 
@@ -679,6 +681,65 @@ describe('hopper variable impulse', () => {
     expect(hopperStretch(agent)).toBeCloseTo(1 - HOP_STRETCH_MAX, 5);
     agent.mode = 'idle';
     expect(hopperStretch(agent)).toBe(1);
+  });
+});
+
+describe('species personality wiring', () => {
+  const DT = 1 / 60;
+
+  function queueRng(values: number[]): () => number {
+    let i = 0;
+    return () => {
+      const v = values[Math.min(i, values.length - 1)];
+      i += 1;
+      return v ?? 0.99;
+    };
+  }
+
+  it('adopts the species personality when one is provided', () => {
+    const personality = movementPersonality(25);
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(31), personality);
+    expect(agent.speedJitter).toBe(personality.tempo);
+    expect(agent.stride).toBeCloseTo(WALK_STRIDE * personality.strideScale);
+    expect(agent.napBias).toBe(personality.napBias);
+    expect(agent.lookExtra).toBe(personality.lookExtra);
+  });
+
+  it('keeps random jitter and neutral biases without a personality', () => {
+    const agent = createAgent('walker', SCENE_ZONES, mulberry32(32));
+    expect(agent.napBias).toBe(1);
+    expect(agent.lookExtra).toBe(0);
+    expect(agent.stride).toBe(WALK_STRIDE);
+  });
+
+  it('naps less often for low-nap personalities', () => {
+    const sleepy = createAgent('walker', SCENE_ZONES, mulberry32(33), { tempo: 1, strideScale: 1, napBias: 0, lookExtra: 0 });
+    sleepy.mode = 'idle';
+    sleepy.timer = DT / 2;
+    stepAgent(sleepy, 'walker', SCENE_ZONES, DT, () => 0.34);
+    expect(sleepy.mode).not.toBe('nap');
+
+    const calm = createAgent('walker', SCENE_ZONES, mulberry32(34), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0 });
+    calm.mode = 'idle';
+    calm.timer = DT / 2;
+    stepAgent(calm, 'walker', SCENE_ZONES, DT, () => 0.34);
+    expect(calm.mode).toBe('nap');
+  });
+
+  it('look-heavy personalities glance more without breaking the base mix', () => {
+    const curious = createAgent('walker', SCENE_ZONES, mulberry32(35), { tempo: 1, strideScale: 1, napBias: 1, lookExtra: 0.9 });
+    curious.mode = 'idle';
+    curious.timer = 999;
+    stepAgent(curious, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.1, 0.5]));
+    expect(curious.micro).toBe('look');
+  });
+
+  it('skips the extra glance roll when lookExtra is zero', () => {
+    const plain = createAgent('walker', SCENE_ZONES, mulberry32(36));
+    plain.mode = 'idle';
+    plain.timer = 999;
+    stepAgent(plain, 'walker', SCENE_ZONES, DT, queueRng([0.99, 0, 0.6, 0.5]));
+    expect(plain.micro).toBe('graze');
   });
 });
 

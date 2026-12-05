@@ -1,3 +1,5 @@
+import type { MovementPersonality } from './personality';
+
 export type LocomotionProfile = 'walker' | 'hopper' | 'flyer' | 'floater' | 'swimmer';
 
 export interface PondZone {
@@ -66,6 +68,8 @@ export interface Agent {
   micro: 'peck' | 'graze' | 'look' | null;
   microT: number;
   microDur: number;
+  napBias: number;
+  lookExtra: number;
 }
 
 interface ProfileSpec {
@@ -170,7 +174,12 @@ export function pickGoal(profile: LocomotionProfile, zones: SceneZones, rng: Rng
   return groundPoint(zones, wanderX, zones.groundMinY + rng() * (zones.groundMaxY - zones.groundMinY));
 }
 
-export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: Rng): Agent {
+export function createAgent(
+  profile: LocomotionProfile,
+  zones: SceneZones,
+  rng: Rng,
+  personality?: MovementPersonality,
+): Agent {
   const start =
     profile === 'swimmer'
       ? pondPoint(zones, zones.pond.cx, zones.pond.cy)
@@ -193,13 +202,15 @@ export function createAgent(profile: LocomotionProfile, zones: SceneZones, rng: 
     turnT: 0,
     turnFrom: 1,
     profile,
-    stride: profile === 'swimmer' ? SWIM_STRIDE : WALK_STRIDE,
+    stride: (profile === 'swimmer' ? SWIM_STRIDE : WALK_STRIDE) * (personality ? personality.strideScale : 1),
     strideAcc: 0,
     moveT: 0,
-    speedJitter: SPEED_JITTER_MIN + rng() * (SPEED_JITTER_MAX - SPEED_JITTER_MIN),
+    speedJitter: personality ? personality.tempo : SPEED_JITTER_MIN + rng() * (SPEED_JITTER_MAX - SPEED_JITTER_MIN),
     micro: null,
     microT: 0,
     microDur: 1,
+    napBias: personality ? personality.napBias : 1,
+    lookExtra: personality ? personality.lookExtra : 0,
   };
 }
 
@@ -464,6 +475,14 @@ export function stepAgent(
         setFacing(agent, agent.facing === 1 ? -1 : 1);
       }
       if (agent.microT <= 0 && (profile === 'walker' || profile === 'hopper') && rng() < MICRO_CHANCE * dt) {
+        const extra = agent.lookExtra > 0 ? rng() : 0;
+        if (extra > 0 && extra < agent.lookExtra) {
+          agent.micro = 'look';
+          agent.microDur = MICRO_LOOK_DURATION;
+          setFacing(agent, agent.facing === 1 ? -1 : 1);
+          agent.microT = agent.microDur;
+          break;
+        }
         const kindRoll = rng();
         if (kindRoll < 0.45) {
           agent.micro = 'peck';
@@ -479,7 +498,7 @@ export function stepAgent(
         agent.microT = agent.microDur;
       }
       if (agent.timer <= 0) {
-        if (rng() < 0.35) {
+          if (rng() < 0.35 * agent.napBias) {
           beginNap(agent, profile, rng);
         } else {
           startMove(agent, profile, zones, rng);
