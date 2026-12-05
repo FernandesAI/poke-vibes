@@ -42,3 +42,14 @@ export function dexPageLabel(page: number, total: number, size: number = DEX_PAG
   const end = Math.min(total, safe * size + size);
   return `${start}\u2013${end} of ${total}`;
 }
+
+export function dexSearchMatches(name: string, id: number, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  if (name.toLowerCase().includes(q)) return true;
+  const digits = q.replace(/^#/, '');
+  if (/^\d+$/.test(digits)) {
+    return id === Number(digits) || String(id).padStart(3, '0').includes(digits);
+  }
+  return false;
+}

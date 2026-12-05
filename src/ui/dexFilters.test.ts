@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEX_PAGE_SIZE, dexPageCount, dexPageLabel, dexPageSlice, GEN_RANGES, inGenRange } from './dexFilters';
+import { DEX_PAGE_SIZE, dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, GEN_RANGES, inGenRange } from './dexFilters';
 
 describe('dex gen ranges', () => {
   it('covers all nine generations contiguously', () => {
@@ -60,5 +60,28 @@ describe('dex pagination', () => {
     expect(dexPageLabel(17, 1025)).toBe('1021\u20131025 of 1025');
     expect(dexPageLabel(0, 0)).toBe('0 of 0');
     expect(dexPageLabel(99, 10)).toBe('1\u201310 of 10');
+  });
+});
+
+describe('dex search', () => {
+  it('matches names case-insensitively as substrings', () => {
+    expect(dexSearchMatches('Pikachu', 25, 'pika')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, 'PIKA')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, 'chu')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, 'raichu')).toBe(false);
+  });
+
+  it('matches exact id and zero-padded id', () => {
+    expect(dexSearchMatches('Pikachu', 25, '25')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, '#25')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, '025')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, '26')).toBe(false);
+  });
+
+  it('treats blank queries as matches and ignores stray text', () => {
+    expect(dexSearchMatches('Pikachu', 25, '')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, '   ')).toBe(true);
+    expect(dexSearchMatches('Pikachu', 25, 'zz')).toBe(false);
+    expect(dexSearchMatches('Mr. Mime', 122, 'mr. m')).toBe(true);
   });
 });
