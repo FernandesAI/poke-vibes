@@ -14,6 +14,7 @@ import {
   gaitSquash,
   mulberry32,
   gaitMicroPose,
+  gaitMicroSquash,
   hopperStretch,
   PROFILE_SPECS,
   SCENE_ZONES,
@@ -26,6 +27,7 @@ import { updateSpriteView, type SpriteView } from '../systems/facing';
 import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { MOOD_ICON, moodOf } from '../systems/mood';
 import { goItemUrl } from '../sprites/go';
+import { movementPersonality } from '../systems/personality';
 import { stepZoom, zoomLabel } from '../systems/zoom';
 import {
   lingerDuration,
@@ -151,7 +153,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
 
     const rng = mulberry32(0x504b45 << (residents.length + 1));
     const residentsRt: AgentVisual[] = residents.map((r) => ({
-      agent: createAgent(r.profile, SCENE_ZONES, rng),
+      agent: createAgent(r.profile, SCENE_ZONES, rng, movementPersonality(r.speciesId)),
       view: 'front',
       viewAcc: 0,
       prevLegDir: 1,
@@ -180,7 +182,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const pick = pickVisitor(rng);
       const id = nextVisitorIdRef.current++;
       const profile = locomotionOf(pick.speciesId);
-      const agent = createAgent(profile, SCENE_ZONES, rng);
+      const agent = createAgent(profile, SCENE_ZONES, rng, movementPersonality(pick.speciesId));
       if (profile === 'walker') {
         const fromLeft = rng() < 0.5;
         agent.x = fromLeft ? SCENE_ZONES.minX + 2 : SCENE_ZONES.maxX - 2;
@@ -298,7 +300,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       const content = contentRef.current;
       if (walker) {
         const facing = gaitFacing(rt.agent);
-        const squash = gaitSquash(rt.agent) * breathe;
+        const squash = gaitSquash(rt.agent) * breathe * gaitMicroSquash(rt.agent);
         const widen = 1 + (1 - squash) * 0.5;
         const leg = gaitLegs(rt.agent);
         const bodyTf = `scale(${(facing * widen).toFixed(3)}, ${squash.toFixed(3)}) translateX(${leg.bodyX.toFixed(2)}px)${microTf}`;
@@ -326,7 +328,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const bank = profile === 'flyer' ? gaitBank(rt.agent) : 0;
         const bankTf = bank ? ` rotate(${bank.toFixed(2)}deg)` : '';
         const stretch = profile === 'hopper' ? hopperStretch(rt.agent) : 1;
-        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch).toFixed(3)})${tilt}${bankTf}${microTf}`;
+        img.style.transform = `scale(${gaitFacing(rt.agent).toFixed(3)}, ${(breathe * flap * stretch * gaitMicroSquash(rt.agent)).toFixed(3)})${tilt}${bankTf}${microTf}`;
         if (content && profile === 'hopper' && wasMode === 'hop-air' && rt.agent.mode !== 'hop-air') {
           spawnDust(content, px, Math.round((rt.agent.y / 100) * height), 0, true);
         }

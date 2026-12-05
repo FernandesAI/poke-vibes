@@ -91,9 +91,16 @@ export function shakeClass(magnitude: number, crit: boolean): 'shake-hard' | 'sh
 
 export const PROJECTILE_DURATION_MS = 420;
 export const LUNGE_DURATION_MS = 320;
+export const RECOIL_DURATION_MS = 380;
 
 export function lungeClass(by: 'player' | 'wild'): 'lunge-ally' | 'lunge-foe' {
   return by === 'player' ? 'lunge-ally' : 'lunge-foe';
+}
+
+export function recoilClass(magnitude: number, crit: boolean): 'recoil-hard' | 'recoil-soft' | null {
+  if (crit || magnitude >= 0.6) return 'recoil-hard';
+  if (magnitude >= 0.2) return 'recoil-soft';
+  return null;
 }
 
 export type ProjectileShape = 'flame' | 'jet' | 'leaf' | 'bolt' | 'blob' | 'gust' | 'shard' | 'ring' | 'wisp' | 'flash';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SPECIES_SEED, SPRITE_SCALE, battleSpriteScale, locomotionOf, speciesName, spriteScale } from './pokedex';
+import { SPECIES_SEED, SPRITE_SCALE, battleSpriteScale, locomotionOf, normalizeSpeciesName, resolveSpeciesQuery, speciesName, spriteScale } from './pokedex';
 import { BASE_STATS, moveEffectiveness } from '../systems/battle';
 import { KANTO_SEED } from './kanto';
 
@@ -36,6 +36,34 @@ describe('species seed integrity', () => {
     expect(SPECIES_SEED[10231]?.types).toEqual(['electric', 'grass']);
     expect(locomotionOf(100)).toBe('hopper');
     expect(locomotionOf(10232)).toBe('hopper');
+  });
+});
+
+describe('resolveSpeciesQuery', () => {
+  it('accepts dex numbers with or without the hash', () => {
+    expect(resolveSpeciesQuery('25')).toBe(25);
+    expect(resolveSpeciesQuery('#1010')).toBe(1010);
+    expect(resolveSpeciesQuery('0')).toBeNull();
+    expect(resolveSpeciesQuery('99999')).toBeNull();
+  });
+
+  it('accepts names case-insensitively', () => {
+    expect(resolveSpeciesQuery('pikachu')).toBe(25);
+    expect(resolveSpeciesQuery('IRON LEAVES')).toBe(1010);
+  });
+
+  it('forgives punctuation and gender symbols', () => {
+    expect(resolveSpeciesQuery('mr. mime')).toBe(122);
+    expect(resolveSpeciesQuery("farfetch'd")).toBe(83);
+    expect(resolveSpeciesQuery('nidoran-f')).toBe(29);
+    expect(resolveSpeciesQuery('ho-oh')).toBe(250);
+    expect(normalizeSpeciesName('Nidoran♀')).toBe('nidoranf');
+  });
+
+  it('rejects blanks and unknown names', () => {
+    expect(resolveSpeciesQuery('')).toBeNull();
+    expect(resolveSpeciesQuery('   ')).toBeNull();
+    expect(resolveSpeciesQuery('missingno')).toBeNull();
   });
 });
 

@@ -10,6 +10,8 @@ import {
   lungeClass,
   PROJECTILE_DURATION_MS,
   projectileFx,
+  recoilClass,
+  RECOIL_DURATION_MS,
   shakeClass,
   skyGradient,
   skyPalette,
@@ -19,6 +21,7 @@ import {
 import { animatedSpriteUrl, markShowdownMissing, staticSpriteUrl } from '../sprites/fallback';
 import { goItemUrl, goTypeIconUrl } from '../sprites/go';
 import { locomotionOf } from '../data/pokedex';
+import { movementPersonality } from '../systems/personality';
 import { battleInfoWidth, battlePlacement } from './battleLayout';
 
 function spriteSizes(stageWidth: number, speciesId: number, ally: boolean): { size: number; plate: Record<string, string>; platform: Record<string, string> } {
@@ -78,7 +81,7 @@ function BattleInfo({ combatant, ally, infoWidth }: { combatant: BattleCombatant
   );
 }
 
-function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null }) {
+function BattleSprite({ combatant, ally, resting, stageWidth, lunge, recoil }: { combatant: BattleCombatant; ally: boolean; resting: boolean; stageWidth: number; lunge?: string | null; recoil?: string | null }) {
   const { size, plate, platform } = spriteSizes(stageWidth, combatant.speciesId, ally);
   const profile = locomotionOf(combatant.speciesId);
   const view = ally ? 'back' : 'front';
@@ -96,20 +99,24 @@ function BattleSprite({ combatant, ally, resting, stageWidth, lunge }: { combata
       }}
     />
   );
+  const tempo = movementPersonality(combatant.speciesId).tempo;
+  const idlePeriod =
+    profile === 'flyer' ? 0.72 : profile === 'floater' ? 2.6 : profile === 'swimmer' ? 2.2 : 3.4;
+  const layerStyle = { animationDuration: `${(idlePeriod / tempo).toFixed(3)}s` };
   const body =
     profile === 'flyer' ? (
-      <span class="flap-layer" aria-hidden="true">{img}</span>
+      <span class="flap-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'floater' ? (
-      <span class="hover-layer" aria-hidden="true">{img}</span>
+      <span class="hover-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'swimmer' ? (
-      <span class="sway-layer" aria-hidden="true">{img}</span>
+      <span class="sway-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : profile === 'walker' || profile === 'hopper' ? (
-      <span class="ground-layer" aria-hidden="true">{img}</span>
+      <span class="ground-layer" style={layerStyle} aria-hidden="true">{img}</span>
     ) : (
       img
     );
   return (
-    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'} ${lunge ?? ''}`} style={plate}>
+    <div class={`battle-plate ${ally ? 'ally-plate' : 'foe-plate'} ${lunge ?? ''} ${recoil ?? ''}`} style={plate}>
       {body}
       <span class="battle-platform" aria-hidden="true" style={platform} />
     </div>
@@ -122,6 +129,7 @@ export function BattleModal({ battle }: { battle: BattleState }) {
   const [zoomed, setZoomed] = useState(false);
   const [fx, setFx] = useState<FloatingFx | null>(null);
   const [lunge, setLunge] = useState<{ cls: string; id: number } | null>(null);
+  const [recoil, setRecoil] = useState<{ cls: string; side: 'foe' | 'ally'; id: number } | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [stageWidth, setStageWidth] = useState(448);
 
@@ -172,7 +180,11 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           next = { ...effect, side: 'ally', id: Date.now(), moveType: byWild && attack ? attack.moveType : battle.wild.types[0] ?? 'normal', projectile: byWild };
         }
       }
-      if (next) setFx(next);
+      if (next) {
+        setFx(next);
+        const cls = recoilClass(next.magnitude, next.kind === 'crit');
+        if (cls) setRecoil({ cls, side: next.side, id: next.id });
+      }
     } else {
       prevHp.current = { wild: battle.wild.hp, player: battle.player.hp };
     }
@@ -190,6 +202,12 @@ export function BattleModal({ battle }: { battle: BattleState }) {
     const id = window.setTimeout(() => setLunge(null), LUNGE_DURATION_MS);
     return () => window.clearTimeout(id);
   }, [lunge]);
+
+  useEffect(() => {
+    if (!recoil) return;
+    const id = window.setTimeout(() => setRecoil(null), RECOIL_DURATION_MS);
+    return () => window.clearTimeout(id);
+  }, [recoil]);
 
   useEffect(() => {
     if (!auto || battle.over || intro) return;
@@ -247,8 +265,8 @@ export function BattleModal({ battle }: { battle: BattleState }) {
           <span class="letterbox letterbox-top" aria-hidden="true" />
           <span class="letterbox letterbox-bottom" aria-hidden="true" />
           <span class={`camera-inner ${zoomed ? 'camera-in' : 'camera-out'}`}>
-            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-foe' ? lunge.cls : null} />
-            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-ally' ? lunge.cls : null} />
+            <BattleSprite combatant={battle.wild} ally={false} resting={resting} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-foe' ? lunge.cls : null} recoil={recoil?.side === 'foe' ? recoil.cls : null} />
+            <BattleSprite combatant={battle.player} ally={true} resting={battle.over && outcome === 'lost'} stageWidth={stageWidth} lunge={lunge?.cls === 'lunge-ally' ? lunge.cls : null} recoil={recoil?.side === 'ally' ? recoil.cls : null} />
           </span>
           <BattleInfo combatant={battle.wild} ally={false} infoWidth={battleInfoWidth(stageWidth)} />
           <BattleInfo combatant={battle.player} ally={true} infoWidth={battleInfoWidth(stageWidth)} />

@@ -8,6 +8,8 @@ import {
   lungeClass,
   PROJECTILE_DURATION_MS,
   projectileFx,
+  recoilClass,
+  RECOIL_DURATION_MS,
   shakeClass,
   skyGradient,
   skyPalette,
@@ -103,6 +105,19 @@ describe('lungeClass', () => {
 
   it('resolves before the projectile lands', () => {
     expect(LUNGE_DURATION_MS).toBeLessThan(PROJECTILE_DURATION_MS);
+  });
+});
+
+describe('recoilClass', () => {
+  it('matches flinch intensity to the blow', () => {
+    expect(recoilClass(1, false)).toBe('recoil-hard');
+    expect(recoilClass(0.3, true)).toBe('recoil-hard');
+    expect(recoilClass(0.3, false)).toBe('recoil-soft');
+    expect(recoilClass(0.1, false)).toBeNull();
+  });
+
+  it('settles shortly after the lunge resolves', () => {
+    expect(RECOIL_DURATION_MS).toBeGreaterThan(LUNGE_DURATION_MS);
   });
 });
 
