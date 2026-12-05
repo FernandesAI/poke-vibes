@@ -2091,3 +2091,186 @@ button:hover {
   min-width: 90px;
   accent-color: #e5484d;
 }
+
+.patrol-section {
+  margin-bottom: 18px;
+}
+
+.patrol-section h3 {
+  margin: 4px 0 6px;
+}
+
+.patrol-hint {
+  font-size: 0.8rem;
+  opacity: 0.75;
+  margin: 2px 0 10px;
+}
+
+.squad-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.squad-card {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 8px;
+  background: rgba(20, 26, 40, 0.45);
+}
+
+.squad-card.armed {
+  border-color: #f2c94c;
+  box-shadow: 0 0 8px rgba(242, 201, 76, 0.35);
+}
+
+.squad-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.squad-head button {
+  font-size: 0.72rem;
+  padding: 2px 8px;
+}
+
+.slot-pick.armed,
+.squad-card.armed .slot-pick {
+  color: #f2c94c;
+}
+
+.squad-members {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  min-height: 44px;
+  align-items: center;
+}
+
+.squad-empty {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.squad-member {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.72rem;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 2px 6px 2px 2px;
+}
+
+.squad-member img {
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+}
+
+.squad-editor {
+  margin-top: 12px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.18);
+  padding-top: 10px;
+}
+
+.squad-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.squad-editor-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.habitat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.habitat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 10px;
+  background: rgba(20, 26, 40, 0.45);
+}
+
+.habitat-card.locked {
+  opacity: 0.62;
+}
+
+.habitat-blurb {
+  font-size: 0.74rem;
+  opacity: 0.75;
+  flex: 1;
+}
+
+.habitat-meta {
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.habitat-card button {
+  margin-top: 4px;
+}
+
+.patrol-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.patrol-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  border-left: 3px solid rgba(255, 255, 255, 0.25);
+  padding: 3px 8px;
+  background: rgba(20, 26, 40, 0.4);
+  border-radius: 6px;
+}
+
+.patrol-entry img {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+
+.patrol-entry.result-captured {
+  border-left-color: #7fd069;
+}
+
+.patrol-entry.result-defeated {
+  border-left-color: #f2c94c;
+}
+
+.patrol-entry.result-overwhelmed {
+  border-left-color: #e5484d;
+}
+
+.patrol-entry-result {
+  margin-left: auto;
+  font-size: 0.72rem;
+  opacity: 0.85;
+}
+
+.patrol-recall {
+  width: 100%;
+}
+
+.toast.capture {
+  border-left-color: #7fd069;
+}
