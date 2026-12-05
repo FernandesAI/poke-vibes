@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { LEGENDARY_IDS, isLegendaryQuality } from '../data/legendaries';
+import {
+  LEGENDARY_IDS,
+  MYTHICAL_IDS,
+  ULTRA_BEAST_IDS,
+  PARADOX_IDS,
+  LEGENDARY_QUALITY_IDS,
+  canonClassification,
+  canonClassificationLabel,
+  isLegendaryQuality,
+} from '../data/legendaries';
 import { SPECIES_SEED } from '../data/pokedex';
 import { BASE_STATS } from './battle';
 import { createNewSave, migrate } from '../save/save';
@@ -23,19 +32,58 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-describe('legendary registry', () => {
+describe('canon classification registry', () => {
   it('only lists species that exist in the dex with full battle stats', () => {
-    for (const id of LEGENDARY_IDS) {
-      expect(SPECIES_SEED[id], `legendary ${id} missing from SPECIES_SEED`).toBeDefined();
-      expect(BASE_STATS[id], `legendary ${id} missing BASE_STATS`).toBeDefined();
+    const lists: Array<[string, readonly number[]]> = [
+      ['legendary', LEGENDARY_IDS],
+      ['mythical', MYTHICAL_IDS],
+      ['ultra beast', ULTRA_BEAST_IDS],
+      ['paradox', PARADOX_IDS],
+    ];
+    for (const [label, ids] of lists) {
+      for (const id of ids) {
+        expect(SPECIES_SEED[id], `${label} ${id} missing from SPECIES_SEED`).toBeDefined();
+        expect(BASE_STATS[id], `${label} ${id} missing BASE_STATS`).toBeDefined();
+      }
     }
   });
 
-  it('recognizes legendary quality by species id', () => {
+  it('keeps the canon groups disjoint', () => {
+    const all = [...LEGENDARY_IDS, ...MYTHICAL_IDS, ...ULTRA_BEAST_IDS, ...PARADOX_IDS];
+    expect(new Set(all).size).toBe(all.length);
+    expect(LEGENDARY_QUALITY_IDS).toHaveLength(LEGENDARY_IDS.length + MYTHICAL_IDS.length + ULTRA_BEAST_IDS.length);
+  });
+
+  it('classifies every species with a standard canon tier', () => {
+    expect(canonClassification(144)).toBe('legendary');
+    expect(canonClassification(151)).toBe('mythical');
+    expect(canonClassification(793)).toBe('ultra-beast');
+    expect(canonClassification(984)).toBe('paradox');
+    expect(canonClassification(1009)).toBe('paradox');
+    expect(canonClassification(1025)).toBe('mythical');
+    expect(canonClassification(25)).toBe('standard');
+    expect(canonClassificationLabel(144)).toBe('Legendary');
+    expect(canonClassificationLabel(151)).toBe('Mythical');
+    expect(canonClassificationLabel(793)).toBe('Ultra Beast');
+    expect(canonClassificationLabel(984)).toBe('Paradox');
+    expect(canonClassificationLabel(25)).toBe('Standard');
+  });
+
+  it('treats legendary quality as legendary, mythical, and ultra beast only', () => {
     expect(isLegendaryQuality(151)).toBe(true);
     expect(isLegendaryQuality(1025)).toBe(true);
+    expect(isLegendaryQuality(793)).toBe(true);
+    expect(isLegendaryQuality(984)).toBe(false);
+    expect(isLegendaryQuality(1009)).toBe(false);
     expect(isLegendaryQuality(25)).toBe(false);
     expect(isLegendaryQuality(1)).toBe(false);
+  });
+
+  it('never rolls a paradox species from the pity pool', () => {
+    const paradox = new Set(PARADOX_IDS);
+    for (const id of LEGENDARY_QUALITY_IDS) {
+      expect(paradox.has(id)).toBe(false);
+    }
   });
 });
 

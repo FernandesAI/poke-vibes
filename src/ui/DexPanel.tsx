@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'preact/hooks';
 import { SPECIES_SEED } from '../data/pokedex';
+import { canonClassification, canonClassificationLabel } from '../data/legendaries';
 import type { SaveData } from '../save/save';
 import { goIconUrl } from '../sprites/go';
 import { spriteUrls } from '../sprites/registry';
@@ -88,6 +89,7 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
               );
             }
             const shiny = save.dex.shiny.includes(s.id);
+            const classification = canonClassification(s.id);
             const goUrl = goIconUrl(s.id, shiny);
             const src = source === 'go' && goUrl ? goUrl : spriteUrls.officialArtwork(s.id);
             const fallbackSrc = spriteUrls.officialArtwork(s.id);
@@ -110,6 +112,11 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
                 <span>
                   #{String(s.id).padStart(3, '0')} {caught ? s.name : '—'}
                 </span>
+                {classification !== 'standard' && (
+                  <span class={`dex-tier tier-${classification}`} title={canonClassificationLabel(s.id)}>
+                    {canonClassificationLabel(s.id)}
+                  </span>
+                )}
               </div>
             );
           })}

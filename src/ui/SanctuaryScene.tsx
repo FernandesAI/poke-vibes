@@ -40,6 +40,7 @@ import {
 import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
 import { activeDuo } from '../systems/hunt';
 import { pickLegendaryEncounter, pityDue } from '../systems/pity';
+import { canonClassificationLabel } from '../data/legendaries';
 import { HuntDock } from './HuntDock';
 
 const PITY_LINGER_SECONDS = 600;
@@ -753,7 +754,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               />
             )}
             <span class="level-badge">Lv {visitor.level}</span>
-            {visitor.pity && <span class="legendary-badge">Legendary</span>}
+            {visitor.pity && <span class="legendary-badge">{canonClassificationLabel(visitor.speciesId)}</span>}
             <span
               class="type-badge"
               title={`${speciesName(visitor.speciesId)} · ${SPECIES_SEED[visitor.speciesId]?.types[0] ?? 'normal'}`}
@@ -769,7 +770,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
               )}
             </span>
             <span class="visitor-tag" aria-hidden="true">
-              {visitor.pity ? 'legendary' : 'wild'}
+              {visitor.pity ? canonClassificationLabel(visitor.speciesId).toLowerCase() : 'wild'}
             </span>
           </div>
         ))}
