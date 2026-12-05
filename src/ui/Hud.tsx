@@ -2,7 +2,7 @@ import { BERRIES, berryById } from '../data/berries';
 import type { SaveData } from '../save/save';
 import { expForNextLevel, expIntoLevel } from '../systems/exp';
 import { canBuyBall, BALL_PILE_COST } from '../systems/balls';
-import { etaLabel, plotMinutesRemaining } from '../systems/plots';
+import { etaLabel, nextPlotBerry, plotMinutesRemaining } from '../systems/plots';
 import { SPECIES_SEED } from '../data/pokedex';
 import { game } from '../game';
 
@@ -53,7 +53,7 @@ export function Hud({ save }: { save: SaveData }) {
             return (
               <div class="plot" key={plot.slot}>
                 <span class="plot-icon">🌱</span>
-                <span>{eta !== null ? `regrowing… ${etaLabel(eta)}` : 'regrowing…'}</span>
+                <span>{berryById(nextPlotBerry(plot.slot))?.name ?? nextPlotBerry(plot.slot)} · {eta !== null ? etaLabel(eta) : 'soon'}</span>
               </div>
             );
           }

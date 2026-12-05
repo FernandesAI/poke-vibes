@@ -1,4 +1,4 @@
-import { berryById } from '../data/berries';
+import { berryById, PLOT_BERRY_CYCLE } from '../data/berries';
 import type { ForagePlot } from './simulation';
 
 export function plotMinutesRemaining(plot: ForagePlot): number | null {
@@ -7,6 +7,10 @@ export function plotMinutesRemaining(plot: ForagePlot): number | null {
   }
   const grow = berryById(plot.berry)?.growMinutes ?? 60;
   return Math.max(0, grow - plot.progress);
+}
+
+export function nextPlotBerry(slot: number): string {
+  return PLOT_BERRY_CYCLE[slot % PLOT_BERRY_CYCLE.length] as string;
 }
 
 export function etaLabel(minutes: number): string {

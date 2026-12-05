@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ForagePlot } from './simulation';
-import { etaLabel, plotMinutesRemaining } from './plots';
+import { etaLabel, nextPlotBerry, plotMinutesRemaining } from './plots';
 
 function plot(overrides: Partial<ForagePlot>): ForagePlot {
   return { slot: 0, berry: 'oran', progress: 0, respawnMinutes: 0, ...overrides };
@@ -25,6 +25,16 @@ describe('plotMinutesRemaining', () => {
 
   it('returns null for an empty plot not waiting on respawn', () => {
     expect(plotMinutesRemaining(plot({ berry: null, respawnMinutes: 0 }))).toBeNull();
+  });
+});
+
+describe('nextPlotBerry', () => {
+  it('follows the plot cycle by slot', () => {
+    expect(nextPlotBerry(0)).toBe('cheri');
+    expect(nextPlotBerry(1)).toBe('oran');
+    expect(nextPlotBerry(2)).toBe('sitrus');
+    expect(nextPlotBerry(3)).toBe('oran');
+    expect(nextPlotBerry(4)).toBe('cheri');
   });
 });
 
