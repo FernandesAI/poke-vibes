@@ -3,7 +3,7 @@ import { SPECIES_SEED } from '../data/pokedex';
 import type { SaveData } from '../save/save';
 import { goIconUrl } from '../sprites/go';
 import { spriteUrls } from '../sprites/registry';
-import { dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, GEN_RANGES, inGenRange } from './dexFilters';
+import { dexPageCount, dexPageLabel, dexPageSlice, dexSearchMatches, dexTotalSpecies, GEN_RANGES, genProgress, inGenRange } from './dexFilters';
 
 export type DexArtSource = 'art' | 'go';
 
@@ -62,13 +62,16 @@ export function DexPanel({ save, onClose }: { save: SaveData; onClose: () => voi
         </div>
         <div class="dex-gen-row">
           <button class={gen === -1 ? 'active' : ''} onClick={() => pickGen(-1)}>
-            All
+            All <span class="dex-gen-count">{caughtCount}/{dexTotalSpecies()}</span>
           </button>
-          {GEN_RANGES.map((range, i) => (
-            <button key={range.name} class={gen === i ? 'active' : ''} onClick={() => pickGen(i)}>
-              {range.name}
-            </button>
-          ))}
+          {GEN_RANGES.map((range, i) => {
+            const prog = genProgress(save.dex.caught, i);
+            return (
+              <button key={range.name} class={gen === i ? 'active' : ''} onClick={() => pickGen(i)}>
+                {range.name} <span class="dex-gen-count">{prog.caught}/{prog.total}</span>
+              </button>
+            );
+          })}
           <button class={caughtOnly ? 'active caught-filter' : 'caught-filter'} onClick={() => { setCaughtOnly((c) => !c); setPage(0); }}>
             ✓ Caught
           </button>

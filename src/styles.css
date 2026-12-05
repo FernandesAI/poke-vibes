@@ -1534,6 +1534,13 @@ button:hover {
   background: #35507a;
 }
 
+.dex-gen-count {
+  margin-left: 0.2rem;
+  font-size: 0.58rem;
+  color: #8fd3a8;
+  font-variant-numeric: tabular-nums;
+}
+
 .dex-gen-row .caught-filter.active {
   background: #3d6b4f;
 }

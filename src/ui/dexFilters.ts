@@ -43,6 +43,17 @@ export function dexPageLabel(page: number, total: number, size: number = DEX_PAG
   return `${start}\u2013${end} of ${total}`;
 }
 
+export function dexTotalSpecies(): number {
+  return GEN_RANGES.reduce((sum, r) => sum + (r.hi - r.lo + 1), 0);
+}
+
+export function genProgress(caughtIds: readonly number[], genIndex: number): { caught: number; total: number } {
+  const range = GEN_RANGES[genIndex];
+  if (!range) return { caught: 0, total: 0 };
+  const caught = caughtIds.filter((id) => id >= range.lo && id <= range.hi).length;
+  return { caught, total: range.hi - range.lo + 1 };
+}
+
 export function dexSearchMatches(name: string, id: number, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
