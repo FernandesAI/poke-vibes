@@ -40,8 +40,6 @@ import {
 import type { Rng } from './systems/locomotion';
 import { expForLevel } from './systems/exp';
 import { SPECIES_SEED } from './data/pokedex';
-import { recallHunt, setHuntSquad, startHunt } from './systems/hunts';
-import { SQUAD_SLOTS } from './systems/hunts';
 
 export const saveManager = new SaveManager(new LocalStorageSaveStorage());
 export const pokeApi = new PokeApiClient({ cache: new IdbPokeApiCache() });
@@ -453,41 +451,6 @@ class GameController {
   devSetShinyRate(percent: number): void {
     if (!DEV_MODE) return;
     setShinyRate(percent / 100);
-  }
-
-  startHunt(habitatId: string, squadSlot: number): boolean {
-    const save = saveManager.current;
-    if (!save) return false;
-    const squad = save.huntSquads[squadSlot] ?? [];
-    const ok = startHunt(save, habitatId, squad, Date.now(), Math.random);
-    if (!ok) return false;
-    this.setSave();
-    this.emit();
-    return true;
-  }
-
-  saveHuntSquad(slot: number, members: number[]): boolean {
-    const save = saveManager.current;
-    if (!save) return false;
-    const ok = setHuntSquad(save, slot, members);
-    if (!ok) return false;
-    this.setSave();
-    this.emit();
-    return true;
-  }
-
-  recallHunt(): boolean {
-    const save = saveManager.current;
-    if (!save) return false;
-    const ok = recallHunt(save);
-    if (!ok) return false;
-    this.setSave();
-    this.emit();
-    return true;
-  }
-
-  huntSquadSlots(): number {
-    return SQUAD_SLOTS;
   }
 
   devQueueShiny(): void {

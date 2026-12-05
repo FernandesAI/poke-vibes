@@ -6,8 +6,6 @@ import { SanctuaryScene } from './ui/SanctuaryScene';
 import { Hud } from './ui/Hud';
 import { DexPanel } from './ui/DexPanel';
 import { PartyPanel } from './ui/PartyPanel';
-import { PatrolPanel } from './ui/PatrolPanel';
-import { PatrolTheater } from './ui/PatrolTheater';
 import { Toasts } from './ui/Toasts';
 import { EvolutionOverlay } from './ui/EvolutionOverlay';
 import { BattleModal } from './ui/BattleModal';
@@ -18,7 +16,6 @@ export function App() {
   const snapshot = useGame();
   const [dexOpen, setDexOpen] = useState(false);
   const [partyOpen, setPartyOpen] = useState(false);
-  const [patrolOpen, setPatrolOpen] = useState(false);
   const [evoEvent, setEvoEvent] = useState<Extract<SimEvent, { type: 'evolution' }> | null>(null);
   const [seenEventKeys, setSeenEventKeys] = useState<Set<string>>(new Set());
 
@@ -99,13 +96,11 @@ export function App() {
       )}
 
       <SanctuaryScene save={save} />
-      <PatrolTheater save={save} events={snapshot.events} />
       <Toasts events={snapshot.events} />
       <Hud save={save} />
       <DevPanel save={save} />
 
       <div class="actions">
-        <button onClick={() => setPatrolOpen(true)}>Patrols</button>
         <button onClick={() => setPartyOpen(true)}>Battle party</button>
         <button onClick={() => setDexOpen(true)}>Open Pokédex</button>
         <button
@@ -125,7 +120,6 @@ export function App() {
 
       {dexOpen && <DexPanel save={save} onClose={() => setDexOpen(false)} />}
       {partyOpen && <PartyPanel save={save} onClose={() => setPartyOpen(false)} />}
-      {patrolOpen && <PatrolPanel save={save} onClose={() => setPatrolOpen(false)} />}
       {snapshot.battle && <BattleModal battle={snapshot.battle} />}
       {evoEvent && (
         <EvolutionOverlay
