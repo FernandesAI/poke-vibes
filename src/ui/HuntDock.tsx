@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { SaveData } from '../save/save';
 import { HUNT_DUO_SLOTS, HUNT_DUO_SIZE } from '../systems/hunt';
+import { HABITATS, habitatById, habitatUnlocked } from '../systems/habitats';
 import { LEGENDARY_PITY_MINUTES, pityDue } from '../systems/pity';
 import { speciesName } from '../data/pokedex';
 import { animatedSpriteUrl, staticSpriteUrl } from '../sprites/fallback';
@@ -32,7 +33,25 @@ export function HuntDock({ save }: { save: SaveData }) {
 
   return (
     <div class="hunt-dock" onClick={(e) => e.stopPropagation()}>
-      <span class="dock-title">Duos</span>
+      <span class="dock-title">Hunt</span>
+      <span class="dock-route-name">{habitatById(save.huntRoute)?.name ?? 'Sunlit Meadow'}</span>
+      <div class="dock-routes">
+        {HABITATS.map((habitat) => {
+          const unlocked = habitatUnlocked(habitat, save.dex.caught.length);
+          const selected = save.huntRoute === habitat.id;
+          return (
+            <button
+              key={habitat.id}
+              class={`dock-route${selected ? ' active' : ''}`}
+              disabled={!unlocked}
+              title={unlocked ? habitat.blurb : `Locked — catch ${habitat.unlockCaught} species to unlock`}
+              onClick={() => game.setHuntRoute(habitat.id)}
+            >
+              {habitat.name}
+            </button>
+          );
+        })}
+      </div>
       {Array.from({ length: HUNT_DUO_SLOTS }, (_, slot) => {
         const duo = save.huntDuos[slot] ?? [];
         const active = slot === save.activeDuoSlot && duo.length > 0;

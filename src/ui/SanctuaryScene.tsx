@@ -38,7 +38,8 @@ import {
   VISITOR_MAX,
 } from '../systems/visitors';
 import { pickTrapSpecies, trapDelay, trapPressure, trapSpot, TRAP_STAY_MS } from '../systems/trap';
-import { activeDuo } from '../systems/hunt';
+import { activeDuo, huntRoute } from '../systems/hunt';
+import { habitatById, habitatUnlocked, pickEncounter } from '../systems/habitats';
 import { pickLegendaryEncounter, pityDue } from '../systems/pity';
 import { canonClassificationLabel } from '../data/legendaries';
 import { HuntDock } from './HuntDock';
@@ -112,6 +113,7 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const trapRef = useRef<TrapView | null>(null);
   const [trap, setTrap] = useState<TrapView | null>(null);
   const trainerRef = useRef<HTMLDivElement | null>(null);
+  const trainerTagRef = useRef<HTMLSpanElement | null>(null);
   const trainerStateRef = useRef({ x: 50, y: 64, tx: 50, ty: 64, facing: 1, moving: false });
   const followerRefs = useRef<(HTMLDivElement | null)[]>([]);
   const followerStateRef = useRef([
@@ -133,6 +135,10 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
   const pityDueRef = useRef(false);
   const leadLevelRef = useRef(10);
   pityDueRef.current = pityDue(save);
+  const huntRouteRef = useRef('meadow');
+  huntRouteRef.current = huntRoute(save);
+  const caughtCountRef = useRef(0);
+  caughtCountRef.current = save.dex.caught.length;
   const pityLeadIndex = save.party[0];
   leadLevelRef.current =
     (pityLeadIndex !== undefined ? save.residents[pityLeadIndex]?.level : undefined) ??
@@ -231,10 +237,30 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
     const spawnVisitor = (now: number) => {
       const usePity = pityDueRef.current;
       const pityPick = usePity ? pickLegendaryEncounter(rng, leadLevelRef.current) : null;
-      const pick = pityPick ?? pickVisitor(rng);
+      let speciesId: number;
+      let level: number;
+      let shiny: boolean;
+      if (pityPick) {
+        speciesId = pityPick.speciesId;
+        level = pityPick.level;
+        shiny = pityPick.shiny;
+      } else {
+        const route = habitatById(huntRouteRef.current);
+        if (route && habitatUnlocked(route, caughtCountRef.current)) {
+          const wild = pickEncounter(route, rng);
+          speciesId = wild.speciesId;
+          level = wild.level;
+          shiny = wild.shiny;
+        } else {
+          const wild = pickVisitor(rng);
+          speciesId = wild.speciesId;
+          level = visitorLevel(rng);
+          shiny = wild.shiny;
+        }
+      }
       const id = nextVisitorIdRef.current++;
-      const profile = locomotionOf(pick.speciesId);
-      const agent = createAgent(profile, SCENE_ZONES, rng, movementPersonality(pick.speciesId));
+      const profile = locomotionOf(speciesId);
+      const agent = createAgent(profile, SCENE_ZONES, rng, movementPersonality(speciesId));
       if (profile === 'walker') {
         const fromLeft = rng() < 0.5;
         agent.x = fromLeft ? SCENE_ZONES.minX + 2 : SCENE_ZONES.maxX - 2;
@@ -255,8 +281,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         prevMode: 'idle',
         id,
         profile,
-        speciesId: pick.speciesId,
-        shiny: pick.shiny,
+        speciesId,
+        shiny,
         leaving: false,
         leaveAt: now + (usePity ? PITY_LINGER_SECONDS : lingerDuration(rng)) * 1000,
         exitX: 0,
@@ -265,9 +291,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         ...visitorsRef.current,
         {
           id,
-          speciesId: pick.speciesId,
-          level: pityPick ? pityPick.level : visitorLevel(rng),
-          shiny: pick.shiny,
+          speciesId,
+          level,
+          shiny,
           profile,
           hunger: 100,
           happiness: 70,
@@ -277,11 +303,11 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
       setVisitors(visitorsRef.current);
       for (const spriteView of ['front', 'back'] as const) {
         const pre = new Image();
-        pre.onerror = () => markShowdownMissing(pick.speciesId, pick.shiny, spriteView);
-        pre.src = spriteUrls.showdownView(pick.speciesId, pick.shiny, spriteView);
+        pre.onerror = () => markShowdownMissing(speciesId, shiny, spriteView);
+        pre.src = spriteUrls.showdownView(speciesId, shiny, spriteView);
       }
       const content = contentRef.current;
-      if (content) spawnFloater(content, `Wild ${speciesName(pick.speciesId)}!`, false);
+      if (content) spawnFloater(content, `Wild ${speciesName(speciesId)}!`, false);
       nextSpawnAtRef.current = now + nextVisitorDelay(rng) * 1000;
     };
 
@@ -540,6 +566,8 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         const tpy = Math.round((st.y / 100) * height);
         trainerEl.style.transform = `translate(${tpx}px, ${tpy}px) scaleX(${st.facing})`;
         trainerEl.classList.toggle('moving', st.moving);
+        const tagEl = trainerTagRef.current;
+        if (tagEl) tagEl.style.transform = `scaleX(${st.facing})`;
       }
       const duoNow = huntDuoRef.current;
       followerStateRef.current.forEach((f, i) => {
@@ -781,6 +809,9 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
             <span class="trainer-face" />
             <span class="trainer-body" />
           </span>
+          <span class="trainer-tag" ref={trainerTagRef}>
+            You
+          </span>
         </div>
         {huntDuo.map((member, i) => (
           <div
@@ -805,6 +836,17 @@ export function SanctuaryScene({ save }: { save: SaveData }) {
         ))}
       </div>
       <HuntDock save={save} />
+      <div class={`hunt-status${huntDuo.length > 0 ? ' active' : ''}`}>
+        {huntDuo.length > 0 ? (
+          <>
+            <span class="hunt-status-dot" />
+            Hunting · {habitatById(huntRoute(save))?.name ?? 'Sanctuary'} ·{' '}
+            {huntDuo.map((member) => speciesName(member.speciesId)).join(' + ')}
+          </>
+        ) : (
+          <span>Arm a duo in the left dock to start hunting</span>
+        )}
+      </div>
       <span class="zoom-badge" ref={zoomBadgeRef} aria-hidden="true">
         ×1.0
       </span>

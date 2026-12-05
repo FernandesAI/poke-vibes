@@ -2344,8 +2344,7 @@ button:hover {
 .hunt-dock {
   position: absolute;
   left: 10px;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 10px;
   z-index: 30;
   display: flex;
   flex-direction: column;
@@ -2355,6 +2354,91 @@ button:hover {
   background: rgba(20, 26, 40, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  max-height: calc(100% - 20px);
+  overflow-y: auto;
+}
+
+.dock-route-name {
+  font-size: 0.6rem;
+  color: #8fd3a8;
+  font-weight: 600;
+  text-align: center;
+}
+
+.dock-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.dock-route {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 0.62rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.dock-route.active {
+  background: rgba(143, 211, 168, 0.22);
+  border-color: rgba(143, 211, 168, 0.6);
+  color: #c9f2d9;
+}
+
+.dock-route:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hunt-status {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 52px;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(20, 26, 40, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.hunt-status.active {
+  border-color: rgba(143, 211, 168, 0.55);
+  color: #d9f4e4;
+}
+
+.hunt-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8fd3a8;
+  animation: pity-pulse 1.6s ease-in-out infinite;
+}
+
+.trainer-tag {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-top: 2px;
+  padding: 1px 6px;
+  border-radius: 7px;
+  background: rgba(20, 26, 40, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #e8ecf4;
+  font-size: 8px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .dock-title {
